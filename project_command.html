@@ -163,7 +163,7 @@ $('f').onchange=async e=>{try{const wb=XLSX.read(await e.target.files[0].arrayBu
  P.push(mk(nm,g('client')||'Not listed',g('type')||'Imported',g('manager','pm')||'Not listed',+g('budget','fee')||0,+g('spent','actual','billed')||0,F(st),[6,8,10,12],[],[],'Imported from Deltek.',['Add objectives'],i+7));P[P.length-1].num=String(g('number','no.','id')||'');P[P.length-1].rows=[nr('s','Imported from Deltek.')];save(P[P.length-1],1);c++});
  toast(c?`Imported ${c} project${c>1?'s':''}`:'No project rows found. Include a Project column.')}catch(x){toast('Could not read that file. Use .xlsx or .csv.')}e.target.value='';render()};
 /* ====== FIREBASE: paste your web app config here (see setup steps) ====== */
-const FB={apiKey:'YOUR_API_KEY',authDomain:'YOUR_PROJECT_ID.firebaseapp.com',projectId:'YOUR_PROJECT_ID',appId:'YOUR_APP_ID'};
+const FB={apiKey:"AIzaSyBTW_usZJOpCWVy3JchlbSbCelkkHyad6o",authDomain:"project-command-6e9d4.firebaseapp.com",projectId:"project-command-6e9d4",appId:"1:173602321251:web:8672a2f2000f7a2edd5956"};
 /* ======================================================================== */
 const live=!FB.apiKey.startsWith('YOUR');let db,auth,user,loading=0;
 const clean=p=>JSON.parse(JSON.stringify(p));
