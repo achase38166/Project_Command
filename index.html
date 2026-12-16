@@ -163,36 +163,17 @@ $('f').onchange=async e=>{try{const wb=XLSX.read(await e.target.files[0].arrayBu
  P.push(mk(nm,g('client')||'Not listed',g('type')||'Imported',g('manager','pm')||'Not listed',+g('budget','fee')||0,+g('spent','actual','billed')||0,F(st),[6,8,10,12],[],[],'Imported from Deltek.',['Add objectives'],i+7));P[P.length-1].num=String(g('number','no.','id')||'');P[P.length-1].rows=[nr('s','Imported from Deltek.')];save(P[P.length-1],1);c++});
  toast(c?`Imported ${c} project${c>1?'s':''}`:'No project rows found. Include a Project column.')}catch(x){toast('Could not read that file. Use .xlsx or .csv.')}e.target.value='';render()};
 /* ====== FIREBASE: paste your web app config here (see setup steps) ====== */
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyBTW_usZJOpCWVy3JchlbSbCelkkHyad6o",
-  authDomain: "project-command-6e9d4.firebaseapp.com",
-  projectId: "project-command-6e9d4",
-  storageBucket: "project-command-6e9d4.firebasestorage.app",
-  messagingSenderId: "173602321251",
-  appId: "1:173602321251:web:8672a2f2000f7a2edd5956",
-  measurementId: "G-2429DHM89J"
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
+const FB={apiKey:'YOUR_API_KEY',authDomain:'YOUR_PROJECT_ID.firebaseapp.com',projectId:'YOUR_PROJECT_ID',appId:'YOUR_APP_ID'};
 /* ======================================================================== */
+const LOGIN={email:'YOU@EXAMPLE.COM',pad:'cc'};/* your Firebase user email, and 2+ letters added after your PIN */
 const live=!FB.apiKey.startsWith('YOUR');let db,auth,user,loading=0;
 const clean=p=>JSON.parse(JSON.stringify(p));
 const pend=new Set();let tmr;
 function save(p,now){if(!live||!p||p.draft)return;pend.add(p);clearTimeout(tmr);tmr=setTimeout(flush,now?0:700)}
 function flush(){pend.forEach(p=>db.collection('projects').doc(p.id).set(clean(p)).catch(e=>toast('Save failed: '+e.code)));pend.clear()}
 ['input','change','click'].forEach(t=>document.addEventListener(t,e=>{if((view=='proj'||view=='drive')&&(t!='click'||e.target.closest('button')))save(P[cur])}));
-const login=()=>`<header><h1>Command Center</h1></header><div style="max-width:320px;display:grid;gap:10px"><label>Email<input id=em type=email autocomplete=username></label><label>Password<input id=pw type=password autocomplete=current-password></label><button class=pb onclick="signin()">Sign in</button></div>`;
-function signin(){auth.signInWithEmailAndPassword($('em').value,$('pw').value).catch(e=>toast('Sign in failed: '+e.code))}
+const login=()=>`<header><h1>Command Center</h1></header><div style="max-width:260px"><label>Enter your 4-digit PIN<input id=pw type=password inputmode=numeric maxlength=4 pattern="[0-9]*" autocomplete=off style="font-size:22px;letter-spacing:.4em;text-align:center" oninput="if(this.value.length==4)signin()"></label></div>`;
+function signin(){auth.signInWithEmailAndPassword(LOGIN.email,$('pw').value+LOGIN.pad).catch(e=>{$('pw').value='';toast(e.code=='auth/too-many-requests'?'Too many tries. Wait a few minutes.':'Wrong PIN')})}
 function loadSamples(){P=mkSamples();P.forEach(p=>save(p,1));render()}
 function boot(){if(!live){P=mkSamples();render();toast('Demo mode: add your Firebase config to save data');return}
  firebase.initializeApp(FB);db=firebase.firestore();auth=firebase.auth();
