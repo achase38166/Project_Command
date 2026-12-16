@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Command Center</title>
+<meta name="claude:search" content="A project management command center for architecture firms. Tiles for each project open a dashboard with a Gantt schedule, tasks, scope outline and a recommendations Playsheet, plus a phase planning page called the Drive with weekly staffing hours. Imports Deltek Excel exports.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff;--c:#fff;--t:#111;--m:#80868e;--a:#111;--f:#e2572b;--b:#e4e6e9;--r:#e2572b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e0e0f;--c:#0e0e0f;--t:#f3f3f3;--m:#8c9096;--a:#f3f3f3;--b:#2c2d30;--f:#ff7a4d;--r:#ff7a4d}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif}
+#app{max-width:1100px;margin:auto;padding:12px}
+header{display:flex;align-items:center;gap:8px;margin-bottom:14px}header h1{flex:1;margin:0;font-size:20px;text-align:center}
+button{font:inherit;color:inherit;cursor:pointer}
+.ib,.eb,.pb{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:7px 11px}.eb{padding:4px 10px;font-size:13px}
+.pb{background:var(--a);color:#fff;border:0;margin-top:8px}.ib b{background:var(--f);color:#fff;border-radius:9px;padding:0 6px;margin-left:5px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr);gap:16px}}
+.tile{background:var(--c);border:1px solid var(--b);border-radius:20px;padding:14px;cursor:pointer;position:relative;min-height:150px}
+.tile h3{margin:0 0 2px;font-size:15px;padding-right:22px}small{color:var(--m)}.tile p{margin:8px 0 0;font-size:13px;color:var(--a);font-weight:600}
+.meter{height:6px;background:var(--b);border-radius:3px;margin:10px 0 4px;overflow:hidden}.meter i{display:block;height:100%}
+.badge{position:absolute;top:12px;right:12px;background:var(--f);color:#fff;border-radius:10px;padding:0 7px;font-size:12px}
+#dr{position:fixed;top:0;left:0;bottom:0;width:min(330px,86vw);background:var(--c);transform:translateX(-102%);transition:transform .25s;z-index:20;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px;overflow:auto;border-right:1px solid var(--b)}#dr.on{transform:none}
+#sc{display:none;position:fixed;inset:0;background:#0006;z-index:19}#sc.on{display:block}
+.nt{padding:9px 10px;border-radius:12px;background:var(--bg);margin:7px 0;font-size:14px;cursor:pointer}.nt small{display:block}
+.card{background:var(--c);border:1px solid var(--b);border-radius:16px;margin-bottom:10px;overflow:hidden}
+.bar{display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer}.bar b{flex:1}.arr{transition:transform .2s;display:inline-block;transform:rotate(-90deg);width:16px}.arr.o{transform:none}
+.bd{padding:2px 14px 14px;border-top:1px solid var(--b)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding-top:12px}.kv div small{display:block}
+label{display:block;font-size:12px;color:var(--m)}label input,.er input{width:100%;font:inherit;color:var(--t);background:var(--bg);border:1px solid var(--b);border-radius:8px;padding:6px}
+.gr{display:flex;align-items:center;height:34px}.gr>span{width:92px;flex:none;font-size:12px;color:var(--m);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gt{position:relative;flex:1;height:100%;border-left:1px solid var(--b)}.gt u{position:absolute;font-size:11px;color:var(--m);text-decoration:none;border-left:1px solid var(--b);padding-left:3px;height:100%}
+.gb{position:absolute;top:7px;height:20px;border-radius:10px;background:var(--a);cursor:pointer}.gb.now{background:var(--f)}.td{position:absolute;top:0;bottom:0;width:2px;background:var(--r)}
+.er{display:grid;grid-template-columns:1fr 1fr 1fr auto auto auto;gap:4px;margin-top:6px}.er button{border:1px solid var(--b);background:var(--bg);border-radius:8px}@media(max-width:600px){.er{grid-template-columns:1fr 1fr}}
+.tk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--t);padding:4px 0}.tk input{width:auto}
+ul.ol{margin:6px 0;padding-left:20px}ul.ol li{margin:3px 0}
+.rec{display:flex;gap:10px;background:var(--bg);border-radius:14px;padding:10px 12px;margin-top:9px;animation:pop .35s both}.rec:nth-child(2){animation-delay:.1s}.rec:nth-child(3){animation-delay:.2s}.rec:nth-child(4){animation-delay:.3s}.rec span{font-size:18px}
+@keyframes pop{from{transform:scale(.92);opacity:0}}@media(prefers-reduced-motion:reduce){.rec{animation:none}}
+.strip{display:flex;align-items:flex-end;gap:3px;border-bottom:3px solid var(--t);padding-top:8px;margin-right:34px;position:relative;height:50px}
+.wk{flex:1;height:18px;background:var(--b);border-radius:6px 6px 0 0;cursor:pointer;font-size:10px;text-align:center;color:var(--m);min-width:0}.wk.now{height:36px;background:var(--f);color:#fff}.wk.sel{outline:2px solid var(--a);outline-offset:1px}
+.flag{position:absolute;right:-36px;bottom:-3px;color:var(--t)}
+.tw{overflow-x:auto;margin-top:8px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px;text-align:center;white-space:nowrap}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--c);min-width:110px}
+td input{width:46px;text-align:center;font:inherit;color:var(--t);background:var(--bg);border:1px solid var(--b);border-radius:6px;padding:5px 0}th.sel,td.sel{background:color-mix(in srgb,var(--a) 14%,transparent)}th{cursor:pointer}tr.tot td{font-weight:700;border-top:2px solid var(--t)}
+h1{font-size:26px!important;font-weight:700;letter-spacing:-.02em;text-align:left!important}
+.ib,.eb{border-radius:8px;font-weight:500}.pb{background:var(--t);color:var(--bg);border-radius:8px}
+.tile{border-radius:20px;box-shadow:none}.card{border-radius:14px}.tile h3{font-size:16px;font-weight:700}.bar b{font-size:17px;font-weight:700}
+.gr{height:40px}.gb{top:15px;height:10px;border-radius:5px;background:var(--t);border-right:2px solid var(--bg)}.gb.now{background:var(--f)}
+.mk{position:absolute;top:2px;width:10px;height:10px;border:1.5px solid var(--t);border-radius:50%;transform:translateX(-50%);background:var(--bg);pointer-events:none}.mk.sq{border-radius:1px}.mk.fl{background:var(--t)}
+.ml{position:absolute;top:0;bottom:0;border-left:1px solid var(--b);pointer-events:none}
+.big{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1}.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px;margin-top:6px}
+.pl{position:absolute;bottom:6px;border-left:1px solid var(--t);pointer-events:none}.pl .mk{top:-5px;left:0}.pl span{position:absolute;top:-8px;left:10px;font-size:10px;white-space:nowrap;color:var(--m)}.pl span.lf{left:auto;right:10px}
+.ps{position:absolute;bottom:0;height:4px;background:var(--t);border-right:2px solid var(--bg)}.pw{overflow-x:auto}
+#hm{display:none;position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:46px;height:46px;border-radius:50%;border:1px solid var(--t);background:var(--bg);color:var(--t);font-size:22px;align-items:center;justify-content:center;z-index:15;padding:0}
+#app{overflow-x:clip}.nx{animation:nx .28s ease-out}.pv{animation:pv .28s ease-out}.ox{transform:translateX(-36px);opacity:0;transition:.15s}.oy{transform:translateX(36px);opacity:0;transition:.15s}
+@keyframes nx{from{transform:translateX(36px);opacity:0}}@keyframes pv{from{transform:translateX(-36px);opacity:0}}@media(prefers-reduced-motion:reduce){.nx,.pv{animation:none}.ox,.oy{transition:none}}
+#hm{z-index:15}.sr{display:grid;grid-template-columns:1fr 1fr auto;gap:4px;align-items:center;border-top:1px solid var(--b);padding-top:8px;margin-top:8px}.sr .w{grid-column:1/-1}.sr input:not([type=checkbox]),.sr select{width:100%;font:inherit;color:var(--t);background:var(--bg);border:1px solid var(--b);border-radius:8px;padding:6px}.sr .ac{grid-column:2/4;display:flex;gap:4px;justify-content:flex-end}
+#toast{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);left:50%;transform:translateX(-50%);background:var(--t);color:var(--bg);padding:9px 16px;border-radius:20px;display:none;z-index:30}
+</style></head><body><div id="sc" onclick="side=0;render()"></div><div id="dr"></div><div id="app"></div><div id="toast"></div><button id="hm" aria-label="Command center home" onclick="view='home';render();scrollTo(0,0)">⌂</button><input type="file" id="f" accept=".xlsx,.xls,.csv" hidden>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const $=s=>document.getElementById(s),DAY=864e5,D=s=>new Date(s+'T00:00:00'),pad=n=>String(n).padStart(2,'0'),F=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=new Date();today.setHours(0,0,0,0);
+const money=n=>'$'+Math.round(n).toLocaleString();
+const msd=(h,m)=>new Date(+D(h.s)+Math.round(m.f*((D(h.e)-D(h.s))/DAY))*DAY);const dms=h=>[['Kickoff decisions',.25,'c'],['Consultant coordination',.6,'c'],['Submission',1,'d']].map(([n,f,k])=>{const m={n,f,k};m.done=h?msd(h,m)<=today:0;return m});
+const uid=()=>Math.random().toString(36).slice(2,10),PPL=['A. Rivera','J. Okafor','M. Chen','S. Patel'],nr=(lv,t)=>({id:uid(),lv,t,d:'',crit:false,who:'',done:false});
+const R=[['Principal',95],['Project Architect',62],['Designer',48],['Drafter',36]];
+const tm=(w,sd,z)=>R.map(([r,rate],j)=>({r,rate,h:Array.from({length:w},(_,k)=>z?0:Math.max(0,Math.round([4,16,20,14][j]*(1+Math.sin(sd+k+j)*.4))))}));
+function mk(name,client,type,pm,bud,sp,st,wks,al,tasks,sc,obj,sd){let s=D(st);
+ const phases=['Schematic Design','Design Development','Construction Documents','Construction Administration'].slice(0,wks.length).map((n,i)=>{const a=new Date(s),e=new Date(+a+(wks[i]*7-1)*DAY);s=new Date(+e+DAY);return{n,s:F(a),e:F(e),t:tm(wks[i],sd+i)}});
+ const rows=[{...nr('s',sc),who:pm},...obj.map(o=>({...nr('o',o),who:pm}))];phases.forEach((h,i)=>dms(h).forEach((m,j)=>rows.push({...nr('t',ab(h)+' '+m.n),d:F(msd(h,m)),crit:m.k=='c',who:PPL[(i+j+sd)%4],done:m.done})));
+ return{id:uid(),num:'',name,client,type,pm,bud,sp,al,tasks:tasks.map(t=>({t,d:0})),rows,phases}}
+let P=[];const mkSamples=()=>[
+mk('Hudson Yards Office Fit-Out','Meridian Capital','Interiors','A. Rivera',480000,310000,'2026-09-14',[6,8,10,12],['Fee burn is ahead of schedule','Client comments due Friday'],['Issue DD set to client','Update MEP coordination log','Draft change order for added floor'],'Interior fit-out of floors 31 and 32, 62,000 SF.',['Open-plan workspace for 340 staff','Achieve LEED Gold','Open by Q3 2027'],1),
+mk('Brooklyn Mixed-Use Tower','Atlas Development','Mixed-Use','J. Okafor',2400000,550000,'2026-06-01',[10,14,18,24],['Zoning review meeting scheduled','Structural consultant fee proposal received','Facade mockup decision needed'],['Finalize massing option','Coordinate with landmarks review','Issue consultant RFPs'],'42-story residential tower with retail podium.',['420 units, 30% affordable','Ground-floor retail activation','Passive House envelope'],2),
+mk('Riverside Library Renovation','NYC DDC','Public','M. Chen',920000,700000,'2026-03-02',[8,10,14,20],['Agency review comments overdue'],['Respond to agency comments','Prepare permit set','Confirm ADA path of travel'],'Renovation and 8,000 SF addition to a branch library.',['Full accessibility upgrade','Expanded children’s wing','Minimize closure time'],3),
+mk('Harlem Community Clinic','Northside Health','Healthcare','A. Rivera',650000,90000,'2026-11-30',[5,8,10],['Kickoff notes need approval','Program verification due'],['Verify room data sheets','Schedule stakeholder workshop'],'New 24,000 SF outpatient clinic.',['12 exam rooms plus imaging suite','Walk-in access from street','Meet state DOH requirements'],4),
+mk('Tribeca Residence','Private Client','Residential','J. Okafor',210000,190000,'2026-01-12',[6,8,8,16],['Fee nearly exhausted','Contractor RFI backlog: 6 open','Client requesting added millwork'],['Answer open RFIs','Price millwork addition','Prepare additional services request'],'Gut renovation of a 3,800 SF loft.',['Open kitchen and living area','Custom millwork library','Finish before summer'],5),
+mk('Queens Logistics Hub','Fulcrum Industrial','Industrial','M. Chen',1150000,120000,'2026-12-07',[4,6,8,10],['Geotech report received'],['Review geotech findings','Confirm truck court dimensions','Set up consultant contracts'],'180,000 SF cross-dock warehouse with office.',['Dock-to-door efficiency','Rooftop solar ready','Phased construction'],6)].map((p,i)=>(p.num='26-'+(101+i*7),p));
+let dir=0,view='home',cur=0,ph=0,wk=0,open={info:1,sch:1,dps:1,dpl:1},edit={},side=0;
+const pS=p=>p.phases.reduce((a,h)=>h.s<a?h.s:a,p.phases[0].s),pE=p=>p.phases.reduce((a,h)=>h.e>a?h.e:a,p.phases[0].e);
+const wkN=h=>Math.max(1,Math.ceil(((D(h.e)-D(h.s))/DAY+1)/7));
+const inPh=h=>today>=D(h.s)&&today<=D(h.e);
+const curPh=p=>{const h=p.phases.find(inPh);return h?h.n:today<D(pS(p))?'Not started':'Complete'};
+const curWk=h=>inPh(h)?Math.floor((today-D(h.s))/DAY/7):-1;
+const dl=h=>h.t.reduce((a,r)=>a+r.rate*r.h.reduce((x,y)=>x+y,0),0);
+const alls=()=>P.flatMap((p,i)=>nts(p).map(n=>({a:n.t,i})));
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)}
+function go(i){edit={};cur=i;view='proj';side=0;render();scrollTo(0,0)}
+function drv(i){ph=i;wk=Math.max(0,curWk(P[cur].phases[i]));view='drive';render();scrollTo(0,0)}
+const tog=k=>{open[k]=!open[k];render()};
+function home(){return`<header><button class=ib onclick="side=1;render()">🔔<b>${alls().length}</b></button><h1>Command Center</h1><button class=ib onclick="$('f').click()">Import Deltek</button><button class=ib aria-label="New project" onclick="newProj()">+</button></header>
+${P.length?pcard():'<p>No projects yet. Tap + to add one, import from Deltek, or <button class=ib onclick="loadSamples()">load sample projects</button>.</p>'}<div class=grid>${P.map((p,i)=>{const b=p.sp/(p.bud||1);return`<div class=tile onclick="go(${i})"><small>${p.num}</small><h3>${p.name}</h3><small>${p.client}</small><div class=meter><i style="width:${Math.min(100,b*100)}%;background:${b>.85?'var(--r)':'var(--a)'}"></i></div><small>${Math.round(b*100)}% of fee spent</small><p>${curPh(p)}</p>${nts(p).length?`<span class=badge>${nts(p).length}</span>`:''}</div>`}).join('')}</div>`}
+function drawer(){return`<div style="display:flex;align-items:center"><h2 style="flex:1;margin:0;font-size:17px">Notifications</h2><button class=eb onclick="side=0;render()">Close</button>${live?'<button class=eb style="margin-left:6px" onclick="P=[];auth.signOut()">Sign out</button>':''}</div>${alls().map(n=>`<div class=nt onclick="go(${n.i})">${n.a}<small>${P[n.i].name}</small></div>`).join('')}`}
+const card=(k,t,body,ed)=>`<section class=card><div class=bar onclick="tog('${k}')"><span class="arr ${open[k]?'o':''}">▾</span><b>${t}</b>${ed?`<button class=eb onclick="event.stopPropagation();tgE('${k}')">${edit[k]?'Done':'Edit'}</button>`:''}</div>${open[k]?`<div class=bd>${body}</div>`:''}</section>`;
+const fi=(l,k,t='text')=>`<label>${l}<input type=${t} value="${esc(P[cur][k])}" oninput="P[cur].${k}=this.value${t=='number'?'*1':''}"></label>`;
+function gantt(p){const a=D(pS(p)),z=D(pE(p)),sp=(z-a)/DAY+1,pos=d=>(D(d)-a)/DAY/sp*100;
+ let t=`<u style="left:0">${a.toLocaleString('en',{month:'short'})}</u>`;for(let d=new Date(a.getFullYear(),a.getMonth()+1,1);d<=z;d.setMonth(d.getMonth()+1))t+=`<u style="left:${(d-a)/DAY/sp*100}%">${d.toLocaleString('en',{month:'short'})}</u>`;
+ const tl=today>=a&&today<=z?`<i class=td style="left:${(today-a)/DAY/sp*100}%"></i>`:'';
+ return`<div class=gr><span></span><div class=gt style="height:20px">${t}</div></div>`+p.phases.map((h,i)=>`<div class=gr><span>${h.n}</span><div class=gt>${tl}<div class="gb ${inPh(h)?'now':''}" title="Open the Drive" style="left:${pos(h.s)}%;width:${((D(h.e)-D(h.s))/DAY+1)/sp*100}%" onclick="drv(${i})"></div></div></div>`).join('')+`<small>Tap a bar to open that phase in the Drive. Orange marks the current phase.</small>`}
+const ab=h=>h.n.split(' ').map(w=>w[0]).join(''),sd=d=>d.toLocaleString('en',{month:'short',day:'numeric'}),mm=n=>n>=1e6?'$'+(n/1e6).toFixed(2)+'M':'$'+Math.round(n/1e3)+'K';
+const lab=(d,f)=>d.toLocaleString('en',{month:'short'})+(f||d.getMonth()==0?' ’'+String(d.getFullYear()).slice(2):'');
+const lines=(a,z)=>{const sp=(z-a)/DAY+1;let s='';for(let d=new Date(a.getFullYear(),a.getMonth()+1,1);d<=z;d.setMonth(d.getMonth()+1))s+=`<b class=ml style="left:${(d-a)/DAY/sp*100}%"></b>`;return s};
+const hdr=(a,z)=>{const sp=(z-a)/DAY+1;let t=`<u style="left:0">${lab(a,1)}</u>`;for(let d=new Date(a.getFullYear(),a.getMonth()+1,1);d<=z;d.setMonth(d.getMonth()+1))t+=`<u style="left:${(d-a)/DAY/sp*100}%">${lab(d)}</u>`;return t};
+const td=(a,z)=>today>=a&&today<=z?`<i class=td style="left:${(today-a)/DAY/((z-a)/DAY+1)*100}%"></i>`:'';
+const bars=(h,a,sp,oc,p)=>{const x=d=>Math.min(100,Math.max(0,(d-a)/DAY/sp*100));return`<div class="gb ${inPh(h)?'now':''}" style="left:${x(D(h.s))}%;width:${((D(h.e)-D(h.s))/DAY+1)/sp*100}%" onclick="${oc}"></div>`+dated(p).filter(r=>phOf(p,r.d)===h).map(r=>`<i class="mk ${r.crit?'sq':''} ${r.done?'fl':''}" style="left:${x(D(r.d))}%"></i>`).join('')};
+function gantt2(p){const a=D(pS(p)),z=D(pE(p)),sp=(z-a)/DAY+1;return`<div class=gr><span></span><div class=gt style="height:20px">${hdr(a,z)}</div></div>`+p.phases.map((h,i)=>`<div class=gr><span>${h.n}</span><div class=gt>${lines(a,z)}${td(a,z)}${bars(h,a,sp,`drv(${i})`,p)}</div></div>`).join('')+`<small>■ critical item, ● other dated item. Hollow is open, filled is complete. Tap a bar to open the Drive.</small>`}
+function pole(p,i0){const h=p.phases[i0],a=D(h.s),z=D(h.e),sp=(z-a)/DAY+1,x=d=>Math.min(100,Math.max(0,(d-a)/DAY/sp*100)),it=dated(p).filter(r=>phOf(p,r.d)===h);
+ if(!it.length)return'<small>No dated scope items fall in this phase. Add due dates in the Scope card.</small>';
+ const ppl=[...new Set(it.map(r=>r.who||'Unassigned'))].sort();
+ return`<div class=gr style="height:20px"><span></span><div class=gt style="height:20px">${hdr(a,z)}</div></div>`+ppl.map(w=>`<div class=gr style="height:48px"><span title="${esc(w)}">${esc(w)}</span><div class=gt style="height:100%">${lines(a,z)}${td(a,z)}${it.filter(r=>(r.who||'Unassigned')==w).map((r,j)=>`<div class=pl style="left:${x(D(r.d))}%;bottom:auto;top:0;height:100%"><i class="mk ${r.crit?'sq':''} ${r.done?'fl':''}" style="top:${8+(j%2)*18}px;left:0"></i><span style="top:${6+(j%2)*18}px" class="${x(D(r.d))>60?'lf':''}">${sd(D(r.d))} ${esc(r.t)}</span></div>`).join('')}</div></div>`).join('')+`<div class=gr style="height:12px"><span></span><div class=gt style="border:0"><div class=ps style="left:0;width:100%"></div></div></div><small>People on the left own the dated items. \u25a0 critical, \u25cf other.</small>`}
+function pcard(){const bud=P.reduce((x,p)=>x+p.bud,0),sp=P.reduce((x,p)=>x+p.sp,0),dls=P.reduce((x,p)=>x+p.phases.reduce((y,h)=>y+dl(h),0),0),hot=P.filter(p=>p.sp/(p.bud||1)>.85).length,B=(v,l)=>`<div><div class=big>${v}</div><small>${l}</small></div>`;
+ return`<section class=card style="cursor:pointer;margin-bottom:16px" onclick="view='port';render()"><div class=bar><b>Portfolio</b><small>Open schedules</small></div><div class=bd style="border:0;padding-top:0"><div class=sg>${B(P.length,'Projects')}${B(mm(bud),'Total fees')}${B(Math.round(sp/(bud||1)*100)+'%','Fee spent')}${B(mm(dls),'Scripted DL')}${B(hot,'Over 85% spent')}</div></div></section>`}
+function port(){const a=new Date(Math.min(...P.map(p=>D(pS(p))))),z=new Date(Math.max(...P.map(p=>D(pE(p))))),sp=(z-a)/DAY+1;
+ return`<header><button class=ib onclick="view='home';render()">← Projects</button><h1>Portfolio</h1></header><div class=pw><div style="min-width:760px"><div class=gt style="height:20px;border:0">${hdr(a,z)}</div>`+P.map((p,i)=>`<div style="margin-top:12px"><b style="font-size:14px;position:sticky;left:0">${p.name}</b></div><div class=gt style="height:40px;border-left:0;border-bottom:1px solid var(--b)">${lines(a,z)}${td(a,z)}${p.phases.map(h=>bars(h,a,sp,`go(${i})`,p)).join('')}</div>`).join('')+`</div></div><small>■ critical item, ● other dated item. Hollow is open, filled is complete. Tap a bar to open the project.</small>`}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dated=p=>p.rows.filter(r=>r.d);
+const phOf=(p,d)=>{const t=D(d),q=[...p.phases].sort((a,b)=>D(a.s)-D(b.s));return q.find(h=>t>=D(h.s)&&t<=D(h.e))||q.find(h=>D(h.s)>t)||q[q.length-1]};
+const nts=p=>p.al.map(t=>({t})).concat(p.rows.filter(r=>r.crit&&r.d&&!r.done&&(!r.ci||(today-D(r.ci))/DAY>=7)).map(r=>({t:'Weekly check-in: '+(r.t||'Untitled')+(r.who?' ('+r.who+')':'')+', due '+sd(D(r.d))+(D(r.d)<today?', overdue':''),id:r.id})));
+const people=()=>[...new Set(P.flatMap(p=>p.rows.map(r=>r.who)).filter(Boolean))];
+function chk(id){P[cur].rows.find(r=>r.id==id).ci=F(today);render()}
+function tgE(k){if(k=='sc'&&edit.sc&&!P[cur].rows[0].t.trim()){toast('Enter the general scope first');return}edit[k]=!edit[k];open[k]=1;render()}
+function rw(i,k,v,soft){P[cur].rows[i][k]=v;if(!soft)render()}
+function mr(i,d){const a=P[cur].rows,j=i+d;if(j<1||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()}
+const addRow=lv=>{P[cur].rows.push(nr(lv,''));render()};
+function sced(p){return`<datalist id=ppl>${people().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`+p.rows.map((r,i)=>`<div class=sr><select ${i?'':'disabled'} onchange="rw(${i},'lv',this.value)">${[['s','Scope'],['o','Objective'],['t','Task']].map(([v,l])=>`<option value=${v} ${r.lv==v?'selected':''}>${l}</option>`).join('')}</select><input type=date value="${r.d||''}" onchange="rw(${i},'d',this.value)"><label class=tk><input type=checkbox ${r.crit?'checked':''} onchange="rw(${i},'crit',this.checked,1)"> Critical</label><input class=w placeholder="${i?'Description':'General scope (required)'}" value="${esc(r.t)}" oninput="rw(${i},'t',this.value,1)"><input list=ppl placeholder="Responsible" value="${esc(r.who)}" oninput="rw(${i},'who',this.value,1)"><span class=ac>${i?`<button class=eb onclick="mr(${i},-1)">\u25b2</button><button class=eb onclick="mr(${i},1)">\u25bc</button><button class=eb onclick="P[cur].rows.splice(${i},1);render()">\u2715</button>`:''}</span></div>`).join('')+`<div style="margin-top:10px"><button class=pb onclick="addRow('o')">+ Objective</button> <button class=pb onclick="addRow('t')">+ Task</button></div><small>Due dates are optional. A critical item with a due date triggers weekly check-ins. The responsible person appears on the Pole plan.</small>`}
+const rowsV=p=>p.rows.map((r,i)=>`<label class=tk style="padding-left:${r.lv=='s'?0:r.lv=='o'?16:32}px;${r.lv=='s'?'font-weight:700;font-size:16px':r.lv=='o'?'font-weight:600':''}"><input type=checkbox ${r.done?'checked':''} onchange="P[cur].rows[${i}].done=this.checked;render()"> <span>${r.crit&&r.d?'\u25a0 ':''}${esc(r.t)||'<small>Not set</small>'}${r.d?` <small>${sd(D(r.d))}</small>`:''}${r.who?` <small>${esc(r.who)}</small>`:''}</span></label>`).join('');
+function sedit(p){return p.phases.map((h,i)=>`<div class=er><input value="${h.n}" onchange="P[cur].phases[${i}].n=this.value;render()"><input type=date value=${h.s} onchange="P[cur].phases[${i}].s=this.value;render()"><input type=date value=${h.e} onchange="P[cur].phases[${i}].e=this.value;render()"><button onclick="mv(${i},-1)">▲</button><button onclick="mv(${i},1)">▼</button><button onclick="P[cur].phases.splice(${i},1);render()">✕</button></div>`).join('')+`<button class=pb onclick="addPh()">+ Add phase</button>`}
+function mv(i,d){const a=P[cur].phases,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()}
+function addPh(){const p=P[cur],s=new Date(+D(pE(p))+DAY);p.phases.push({n:'New Phase',s:F(s),e:F(new Date(+s+27*DAY)),t:tm(4,0,1)});render()}
+function rec(p){const b=p.sp/(p.bud||1),a=D(pS(p)),z=D(pE(p)),el=Math.min(1,Math.max(0,(today-a)/(z-a+DAY))),r=[];
+ if(b>el+.1)r.push(['⚠️',`Fee burn is ${Math.round((b-el)*100)} points ahead of schedule`,'Review the Project script for remaining phases, trim hours where you can, and consider an additional services request.']);
+ else if(b<el-.15)r.push(['🔎','Spending is behind schedule','Confirm work is not being deferred and check that billing is current.']);
+ else r.push(['✅','Fee burn tracks the schedule','Hold the current staffing plan.']);
+ const h=p.phases.find(inPh);if(h){const d=Math.round((D(h.e)-today)/DAY);if(d<=21)r.push(['📅',`${h.n} ends in ${d} day${d==1?'':'s'}`,'Schedule the QC review and lock the deliverable checklist.']);}
+ const op=p.tasks.filter(t=>!t.d).length;if(op>2)r.push(['📝',`${op} tasks are still open`,'Assign owners and dates for each, or move them to the next phase.']);
+ const tot=p.phases.reduce((x,h)=>x+dl(h),0),pc=tot/(p.bud||1);r.push([pc>.4?'💸':'💡',`Scripted DL is ${money(tot)}, ${Math.round(pc*100)}% of the fee`,pc>.4?'Labor is heavy for the fee. Rebalance senior hours toward the phases with the most risk.':'Labor is in a healthy range against the fee. Protect it from scope creep.']);
+ return r.map(([i,t,d])=>`<div class=rec><span>${i}</span><div><b>${t}</b><br><small>${d}</small></div></div>`).join('')}
+function proj(){const p=P[cur],e=edit.info||p.draft,end=new Date(pE(p)+'T00:00:00');
+ const info=e?`<div class=kv>${fi('Project number (required)','num')}${fi('Project name (required)','name')}${fi('Client','client')}${fi('Type','type')}${fi('Project manager','pm')}${fi('Fee','bud','number')}${fi('Spent to date','sp','number')}</div>`:`<div class=kv><div><small>Project number</small>${p.num||'Not set'}</div><div><small>Client</small>${p.client}</div><div><small>Type</small>${p.type}</div><div><small>Project manager</small>${p.pm}</div><div><small>Fee</small>${money(p.bud)}</div><div><small>Spent</small>${money(p.sp)} (${Math.round(p.sp/(p.bud||1)*100)}%)</div><div><small>Remaining</small>${money(p.bud-p.sp)}</div><div><small>Start</small>${pS(p)}</div><div><small>End</small>${pE(p)}</div><div><small>Current phase</small>${curPh(p)}</div></div>`;
+ return(p.draft?`<header><button class=ib onclick="cancelNew()">Cancel</button><h1>New project</h1><button class=ib onclick="saveNew()">Save</button></header>`:`<header><button class=ib onclick="view='home';render()">← Projects</button><h1>${p.name}</h1><button class=ib onclick="edit.info=!edit.info;open.info=1;render()">${edit.info?'Done':'Edit'}</button></header>`)
+ +card('info','Project information',info)
+ +card('sch','Schedule',gantt2(p)+(edit.sch?sedit(p):''),1)
+ +card('nt','Notifications and tasks',`${nts(p).map(n=>`<div class=nt style="cursor:default">🔔 ${esc(n.t)}${n.id?` <button class=eb onclick="chk('${n.id}')">Checked in</button>`:''}</div>`).join('')||'<small>No notifications.</small>'}<h4 style="margin:12px 0 4px">PM tasks</h4>${p.tasks.map((t,i)=>`<label class=tk><input type=checkbox ${t.d?'checked':''} onchange="P[cur].tasks[${i}].d=this.checked"> ${t.t}</label>`).join('')}`)
+ +card('sc','Scope',edit.sc?sced(p):rowsV(p),1)
+ +card('ps','Playsheet',rec(p))}
+function drive(){const p=P[cur],h=p.phases[ph],n=wkN(h),cw=curWk(h),w=Array.from({length:n},(_,k)=>k);
+ return`<header><button class=ib onclick="view='proj';render()">← ${p.name}</button><h1>The Drive</h1></header>
+<div id=dv class="${dir>0?'nx':dir<0?'pv':''}"><section class=card><div class=bar style="cursor:default"><button class=eb style="visibility:${ph>0?'visible':'hidden'}" aria-label="Previous phase" onclick="nav(-1)">‹</button><b style="text-align:center">${h.n}<br><small style="font-weight:400">${h.s} to ${h.e}</small></b><button class=eb style="visibility:${ph<p.phases.length-1?'visible':'hidden'}" aria-label="Next phase" onclick="nav(1)">›</button></div><div class=bd><p style="margin:10px 0"><b id=wl>Week ${wk+1} of ${n}</b></p>
+<div class=strip>${w.map(k=>`<div class="wk ${k==cw?'now':''} ${k==wk?'sel':''}" data-w=${k} onclick="sw(${k})">${k+1}</div>`).join('')}<svg class=flag width=34 height=64 viewBox="0 0 34 64"><path d="M6 4V62" stroke="currentColor" stroke-width=3 /><path d="M6 6H31L24 15 31 24H6Z" fill="#f26b21"/></svg></div></div></section>
+${card('dps','Project script',`<div class=tw><table><tr><th>Role</th>${w.map(k=>`<th data-w=${k} class="${k==wk?'sel':''}" onclick="sw(${k})">W${k+1}</th>`).join('')}<th>Hrs</th><th>DL</th></tr>
+${h.t.map((r,j)=>`<tr><td>${r.r}<br><small>$${r.rate}/h</small></td>${w.map(k=>`<td data-w=${k} class="${k==wk?'sel':''}"><input type=number min=0 value=${r.h[k]||0} onfocus="sw(${k})" oninput="sh(${j},${k},this.value)"></td>`).join('')}<td id=rh${j}></td><td id=rd${j}></td></tr>`).join('')}
+<tr class=tot><td>Total</td>${w.map(k=>`<td data-w=${k} class="${k==wk?'sel':''}" id=ch${k}></td>`).join('')}<td id=th></td><td id=td></td></tr></table></div>`)}${card('dpl','Pole plan',pole(p,ph))}
+</div><small>More Drive cards are coming.</small>`}
+function nav(d){const el=$('dv');if(el)el.classList.add(d>0?'ox':'oy');setTimeout(()=>{const n=P[cur].phases.length,np=ph+d;if(np<0||np>=n)return;ph=np;dir=d;wk=Math.max(0,curWk(P[cur].phases[ph]));render()},150)}
+function sw(k){wk=k;document.querySelectorAll('[data-w]').forEach(e=>e.classList.toggle('sel',+e.dataset.w==k));$('wl').textContent=`Week ${k+1} of ${wkN(P[cur].phases[ph])}`}
+function sh(j,k,v){P[cur].phases[ph].t[j].h[k]=Math.max(0,+v||0);tot()}
+function tot(){const h=P[cur].phases[ph],n=wkN(h);let T=0,C=0;h.t.forEach((r,j)=>{let s=0;for(let k=0;k<n;k++)s+=r.h[k]||0;T+=s;C+=s*r.rate;$('rh'+j).textContent=s;$('rd'+j).textContent=money(s*r.rate)});
+ for(let k=0;k<n;k++)$('ch'+k).textContent=h.t.reduce((a,r)=>a+(r.h[k]||0),0);$('th').textContent=T;$('td').textContent=money(C)}
+function newProj(){const p=mk('','','','',0,0,F(today),[6,8,10,12],[],[],'',['Add objectives'],9);p.rows=[nr('s','')];p.draft=1;P.push(p);cur=P.length-1;edit={};open.info=1;view='proj';side=0;render();scrollTo(0,0)}
+function saveNew(){const p=P[cur];if(!p.name.trim()||!String(p.num).trim()){toast('Enter a project name and number to save');return}delete p.draft;edit.sc=1;open.sc=1;toast('Project saved. Add the general scope.');render()}
+function cancelNew(){view='home';render()}
+function render(){if(live&&(!user||loading)){$('app').innerHTML=user===null?login():'<p>Loading…</p>';$('hm').style.display='none';side=0;$('dr').classList.remove('on');$('sc').classList.remove('on');return}P=P.filter(p=>!p.draft||(view=='proj'&&P[cur]===p));$('app').innerHTML=view=='home'?home():view=='port'?port():view=='proj'?proj():drive();$('dr').innerHTML=drawer();$('hm').style.display=view=='home'?'none':'flex';$('dr').classList.toggle('on',!!side);$('sc').classList.toggle('on',!!side);if(view=='drive')tot();dir=0}
+$('f').onchange=async e=>{try{const wb=XLSX.read(await e.target.files[0].arrayBuffer()),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);let c=0;
+ rows.forEach((r,i)=>{const g=(...ks)=>{for(const x of ks){const k=Object.keys(r).find(y=>y.toLowerCase().includes(x));if(k)return r[k]}};const nm=g('project name','name','project');if(!nm)return;
+ let st=g('start');st=typeof st=='number'?new Date(Math.round((st-25569)*DAY)+6e4*new Date().getTimezoneOffset()):new Date(st||today);if(isNaN(st))st=new Date(today);
+ P.push(mk(nm,g('client')||'Not listed',g('type')||'Imported',g('manager','pm')||'Not listed',+g('budget','fee')||0,+g('spent','actual','billed')||0,F(st),[6,8,10,12],[],[],'Imported from Deltek.',['Add objectives'],i+7));P[P.length-1].num=String(g('number','no.','id')||'');P[P.length-1].rows=[nr('s','Imported from Deltek.')];save(P[P.length-1],1);c++});
+ toast(c?`Imported ${c} project${c>1?'s':''}`:'No project rows found. Include a Project column.')}catch(x){toast('Could not read that file. Use .xlsx or .csv.')}e.target.value='';render()};
+/* ====== FIREBASE: paste your web app config here (see setup steps) ====== */
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyBTW_usZJOpCWVy3JchlbSbCelkkHyad6o",
+  authDomain: "project-command-6e9d4.firebaseapp.com",
+  projectId: "project-command-6e9d4",
+  storageBucket: "project-command-6e9d4.firebasestorage.app",
+  messagingSenderId: "173602321251",
+  appId: "1:173602321251:web:8672a2f2000f7a2edd5956",
+  measurementId: "G-2429DHM89J"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+/* ======================================================================== */
+const live=!FB.apiKey.startsWith('YOUR');let db,auth,user,loading=0;
+const clean=p=>JSON.parse(JSON.stringify(p));
+const pend=new Set();let tmr;
+function save(p,now){if(!live||!p||p.draft)return;pend.add(p);clearTimeout(tmr);tmr=setTimeout(flush,now?0:700)}
+function flush(){pend.forEach(p=>db.collection('projects').doc(p.id).set(clean(p)).catch(e=>toast('Save failed: '+e.code)));pend.clear()}
+['input','change','click'].forEach(t=>document.addEventListener(t,e=>{if((view=='proj'||view=='drive')&&(t!='click'||e.target.closest('button')))save(P[cur])}));
+const login=()=>`<header><h1>Command Center</h1></header><div style="max-width:320px;display:grid;gap:10px"><label>Email<input id=em type=email autocomplete=username></label><label>Password<input id=pw type=password autocomplete=current-password></label><button class=pb onclick="signin()">Sign in</button></div>`;
+function signin(){auth.signInWithEmailAndPassword($('em').value,$('pw').value).catch(e=>toast('Sign in failed: '+e.code))}
+function loadSamples(){P=mkSamples();P.forEach(p=>save(p,1));render()}
+function boot(){if(!live){P=mkSamples();render();toast('Demo mode: add your Firebase config to save data');return}
+ firebase.initializeApp(FB);db=firebase.firestore();auth=firebase.auth();
+ auth.onAuthStateChanged(async u=>{user=u;if(!u){render();return}loading=1;render();try{P=(await db.collection('projects').get()).docs.map(d=>({...d.data(),id:d.id}))}catch(e){toast('Could not load: '+e.code)}loading=0;render()});render()}
+boot();
+</script></body></html>
