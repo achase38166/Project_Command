@@ -56,6 +56,7 @@ h1{font-size:26px!important;font-weight:700;letter-spacing:-.02em;text-align:lef
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
+window.onerror=(m,u,l)=>{document.getElementById('app').innerHTML='<p style="padding:12px"><b>Something went wrong</b><br>'+m+' (line '+l+')</p>'};
 const $=s=>document.getElementById(s),DAY=864e5,D=s=>new Date(s+'T00:00:00'),pad=n=>String(n).padStart(2,'0'),F=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const today=new Date();today.setHours(0,0,0,0);
 const money=n=>'$'+Math.round(n).toLocaleString();
@@ -178,7 +179,7 @@ function signin(){const el=$('pw');if(!el)return;const pin=el.value;if(!/^[0-9]{
 function loadSamples(){P=mkSamples();P.forEach(p=>save(p,1));render()}
 function boot(){if(!live){P=mkSamples();render();return}
  loading=1;render();try{if(typeof firebase==='undefined')throw Error('Firebase scripts unavailable');firebase.initializeApp(FB);db=firebase.firestore();auth=firebase.auth()}catch(e){loading=0;liveFallback();return}
- auth.onAuthStateChanged(async u=>{user=u;if(!u){render();return}loading=1;render();try{P=(await db.collection('projects').get()).docs.map(d=>({...d.data(),id:d.id}))}catch(e){toast('Could not load: '+e.code)}loading=0;render()});render()}
+ auth.onAuthStateChanged(async u=>{user=u;if(!u){loading=0;render();return}loading=1;render();try{P=(await Promise.race([db.collection('projects').get(),new Promise((_,r)=>setTimeout(()=>r({code:'timeout. Is Firestore created and are the rules published?'}),10000))])).docs.map(d=>({...d.data(),id:d.id}))}catch(e){toast('Could not load: '+e.code)}loading=0;render()});render()}
 function liveFallback(){document.getElementById('app').innerHTML='<div class=login-wrap><div class=login-card><h1>Connection error</h1><p>Firebase could not initialize. Check your Firebase configuration and internet connection.</p></div></div>'}
 boot();
 </script></body></html>
