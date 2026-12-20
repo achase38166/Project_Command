@@ -109,6 +109,21 @@ h1{font-size:26px!important;font-weight:700;letter-spacing:-.02em;text-align:lef
 .cc-notification-icon i{display:block;width:19px;height:3px;border-radius:2px;background:currentColor;grid-column:1}
 .cc-notification-icon b{display:block;width:3px;height:17px;border-radius:2px;background:currentColor;grid-column:2;grid-row:1/4}
 .orgmap-head,.orgmap-row{display:grid;grid-template-columns:1fr 1.4fr 1.1fr 1fr auto;gap:6px;align-items:center;margin:8px 0}.orgmap-row input{min-width:0;width:100%;box-sizing:border-box}.orgmap-head{font-size:12px;color:var(--muted,#888)}@media(max-width:600px){.orgmap-head{display:none}.orgmap-row{grid-template-columns:1fr 1fr}.orgmap-row button{grid-column:2}}
+.orgmap-remove{border:1px solid var(--b);background:var(--bg);color:var(--t);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer;min-height:34px}
+
+/* Shared editable field appearance, based on Roles and Rates. */
+#app input:not([type=checkbox]):not([type=range]):not([type=color]):not([type=file]),
+#app select,#app textarea{
+ font:inherit;font-size:16px;color:var(--t);background:var(--bg);
+ border:1px solid var(--b);border-radius:8px;padding:6px;
+ box-sizing:border-box;min-height:36px;max-width:100%;
+}
+#app input:not([type=checkbox]):not([type=range]):not([type=color]):not([type=file]):focus-visible,
+#app select:focus-visible,#app textarea:focus-visible{
+ outline:2px solid var(--f);outline-offset:2px;
+}
+.orgmap-row input{width:100%;min-width:0;}
+.tile-more{display:flex;align-items:center;justify-content:center;text-align:center;padding:0;line-height:1;letter-spacing:0;text-indent:0}
 </style></head><body><div id="cc-loading" role="status" aria-label="Loading Command Center" aria-live="polite"><div class="cc-load-chart" aria-hidden="true"><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div></div></div><div id="sc" onclick="side=0;render()"></div><div id="dr"></div><nav id="global-nav" aria-label="Main navigation"><button type="button" class="ib" title="Settings" aria-label="Settings" onclick="openSettings()">⚙</button><button type="button" class="ib" title="Home" aria-label="Home" onclick="view='home';side=0;render();scrollTo(0,0)">⌂</button></nav><div id="app"></div><div id="toast"></div><button id="hm" aria-label="Command center home" onclick="view='home';render();scrollTo(0,0)">⌂</button><input type="file" id="f" accept=".xlsx,.xls,.csv" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
@@ -214,7 +229,7 @@ const accentKey='command-center-accent-preview';
 function setAccent(hex){if(!/^#[0-9a-fA-F]{6}$/.test(hex))return;document.documentElement.style.setProperty('--f',hex);document.documentElement.style.setProperty('--r',hex);try{localStorage.setItem(accentKey,hex)}catch(e){}const v=document.getElementById('accentValue');if(v)v.textContent=hex.toUpperCase()}
 try{const saved=localStorage.getItem(accentKey);if(saved)setAccent(saved)}catch(e){}
 function accentCard(){return card('accent','Accent Color',`<div style="display:flex;align-items:center;gap:14px;padding:14px 0"><label for="accentPicker">Choose accent color<input id="accentPicker" type="color" value="${getComputedStyle(document.documentElement).getPropertyValue('--f').trim().match(/^#[0-9a-fA-F]{6}$/)?.[0]||'#e2572b'}" oninput="setAccent(this.value)" style="width:70px;height:46px;cursor:pointer"></label><div><b id="accentValue">${getComputedStyle(document.documentElement).getPropertyValue('--f').trim()}</b><br><small>Saved on this device in test mode.</small></div></div><button class=eb onclick="setAccent('#e2572b');document.getElementById('accentPicker').value='#e2572b'">Reset to orange</button>`)}
-function settings(){if(open.rr===undefined)open.rr=1;return`<header><button class=ib onclick="closeSettings()">\u2715 Close</button><h1>Settings</h1></header>`+accentCard()+orgSettings()+card('rr','Roles and rates',`<small>Default direct labor rates for new projects. Existing projects keep their own rates.</small>`+S.roles.map((r,i)=>`<div class=er style="grid-template-columns:1fr 100px auto"><input value="${esc(r.r)}" aria-label=Role oninput="S.roles[${i}].r=this.value"><input type=number min=0 aria-label="Rate per hour" value="${r.rate}" oninput="S.roles[${i}].rate=+this.value||0"><button onclick="S.roles.splice(${i},1);render()">\u2715</button></div>`).join('')+`<button class=pb onclick="S.roles.push({r:'New role',rate:0});render()">+ Add role</button>`)}
+function settings(){return`<header><button class=ib onclick="closeSettings()">\u2715 Close</button><button class=ib id="settingsSave" onclick="saveSettingsNow()">Save</button><h1>Settings</h1></header>`+accentCard()+orgSettings()+card('rr','Roles and rates',`<small>Default direct labor rates for new projects. Existing projects keep their own rates.</small>`+S.roles.map((r,i)=>`<div class=er style="grid-template-columns:1fr 100px auto"><input value="${esc(r.r)}" aria-label=Role oninput="S.roles[${i}].r=this.value"><input type=number min=0 aria-label="Rate per hour" value="${r.rate}" oninput="S.roles[${i}].rate=+this.value||0"><button onclick="S.roles.splice(${i},1);render()">\u2715</button></div>`).join('')+`<button class=pb onclick="S.roles.push({r:'New role',rate:0});render()">+ Add role</button>`)}
 function mv(i,d){const a=P[cur].phases,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()}
 function addPh(){const p=P[cur],s=new Date(+D(pE(p))+DAY);p.phases.push({n:'New Phase',s:F(s),e:F(new Date(+s+27*DAY)),t:tm(4,0,1),fee:0,act:0,cont:20});render()}
 function rec(p){const b=p.sp/(p.bud||1),a=D(pS(p)),z=D(pE(p)),el=Math.min(1,Math.max(0,(today-a)/(z-a+DAY))),r=[];
@@ -239,7 +254,7 @@ function orgCode(v){let x=String(v||'').trim().toUpperCase();if(!x||x==='LAP')re
 function orgEntry(v){const raw=String(v||'').trim().toUpperCase();return (S.orgs||[]).find(x=>String(x.code||'').trim().toUpperCase()===raw)||(S.orgs||[]).find(x=>String(x.code||'').trim().toUpperCase()===orgCode(raw));}
 function orgLabel(v){const x=orgEntry(v);return x?(x.name||x.code)+(x.discipline?' - '+x.discipline:'')+(x.location?' ('+x.location+')':''):orgCode(v)}
 function orgGroup(v){const x=orgEntry(v);return x?String(x.code).trim().toUpperCase():orgCode(v)}
-function orgSettings(){return card('orgmap','Deltek organization coding',`<small>Map imported codes to organization, discipline and home location. Changes update both Drive staffing tables. Exact codes take precedence over codes without a location suffix.</small><div class="orgmap-head"><b>Deltek code</b><b>Organization</b><b>Discipline</b><b>Location</b></div>${S.orgs.map((r,i)=>`<div class="orgmap-row">${['code','name','discipline','location'].map(k=>`<input aria-label="${k}" value="${esc(r[k]||'')}" onchange="updateOrg(${i},'${k}',this.value)">`).join('')}<button type="button" aria-label="Remove organization" onclick="removeOrg(${i})">×</button></div>`).join('')}<button class=pb onclick="addOrg()">+ Add organization</button>`)}
+function orgSettings(){return card('orgmap','Deltek organization coding',`<small>Map imported codes to organization, discipline and home location. Changes update both Drive staffing tables. Exact codes take precedence over codes without a location suffix.</small><div class="orgmap-head"><b>Deltek code</b><b>Organization</b><b>Discipline</b><b>Location</b></div>${S.orgs.map((r,i)=>`<div class="orgmap-row">${['code','name','discipline','location'].map(k=>`<input aria-label="${k}" value="${esc(r[k]||'')}" onchange="updateOrg(${i},'${k}',this.value)">`).join('')}<button type="button" class="orgmap-remove" aria-label="Remove organization" onclick="removeOrg(${i})">\u2715</button></div>`).join('')}<button class=pb onclick="addOrg()">+ Add organization</button>`)}
 function updateOrg(i,k,v){if(k==='code'){v=v.trim().toUpperCase();if(!v){toast('Organization code required');render();return}if(S.orgs.some((r,j)=>j!==i&&r.code.toUpperCase()===v)){toast('Code already exists');render();return}}S.orgs[i][k]=v;persistOrgs()}
 function addOrg(){S.orgs.push({code:'NEW-'+(S.orgs.length+1),name:'New organization',discipline:'',location:''});persistOrgs();render()}
 function removeOrg(i){S.orgs.splice(i,1);persistOrgs();render()}
@@ -279,6 +294,7 @@ function cancelNew(){const p=P[cur];if(p?.draft&&p.imported){delete p.draft;p.gh
 let settingsReturn=null;
 function openSettings(){
  if(view==='set')return;
+ for(const k of ['accent','orgmap','rr'])open[k]=0;
  settingsReturn={view,cur,ph,wk,y:window.scrollY,portfolio:document.getElementById('portfolio-scroll')?.scrollLeft};
  view='set';side=0;render();window.scrollTo(0,0);
 }
@@ -343,6 +359,26 @@ function flush(){pend.forEach(p=>db.collection('projects').doc(p.id).set(clean(p
 ['input','change','click'].forEach(t=>document.addEventListener(t,e=>{if((view=='proj'||view=='drive')&&(t!='click'||e.target.closest('button')))save(P[cur])}));
 const login=()=>`<div class="login-wrap"><form class="login-card" onsubmit="event.preventDefault();signin()"><h1>Command Center</h1><p>Enter your 4-digit PIN to continue.</p><label for="email">Firebase account email</label><input id="email" type="email" autocomplete="username" required placeholder="you@example.com" style="font-size:15px;letter-spacing:normal;text-align:left;margin-bottom:12px"><label for="pw">PIN code</label><input id="pw" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" required placeholder="••••" aria-label="4-digit PIN"><button class="pb" type="submit">Unlock</button><p class="login-hint">${live?'Use your Firebase Authentication email and PIN.':'Demo mode. Temporary PIN: 1234'}</p></form></div>`;
 function signin(){const el=$('pw');if(!el)return;const pin=el.value;if(!/^[0-9]{4}$/.test(pin)){toast('Enter a 4-digit PIN');return}if(!live){if(pin!==DEMO_PIN){el.value='';toast('Wrong PIN');return}demoUnlocked=false;render();return}auth.signInWithEmailAndPassword($('email').value.trim(),pin+LOGIN.pad).catch(e=>{el.value='';toast(e.code=='auth/too-many-requests'?'Too many tries. Try again later.':'Wrong PIN or Firebase configuration')})}
+
+let savingSettings=false;
+async function saveSettingsNow(){
+ if(savingSettings)return;
+ savingSettings=true;
+ const btn=document.getElementById('settingsSave');if(btn){btn.disabled=true;btn.textContent='Saving...'}
+ clearTimeout(stm);
+ try{
+  if(live){
+   if(!db||!user)throw Error('Sign in before saving settings');
+   await db.collection('projects').doc('_settings').set({roles:clean(S.roles),orgs:clean(S.orgs)});
+  }
+  try{localStorage.setItem('cc-org-map',JSON.stringify(S.orgs))}catch(e){}
+  const overlay=document.createElement('div');overlay.id='cc-loading';overlay.setAttribute('role','status');overlay.setAttribute('aria-label','Reloading Command Center');
+  overlay.innerHTML='<div class="cc-load-chart" aria-hidden="true"><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div></div>';
+  document.body.appendChild(overlay);
+  setTimeout(()=>location.reload(),1000);
+ }catch(e){savingSettings=false;if(btn){btn.disabled=false;btn.textContent='Save'}toast('Settings save failed: '+(e.code||e.message));}
+}
+
 let stm;function saveSet(){if(!live||!db)return;clearTimeout(stm);stm=setTimeout(()=>db.collection('projects').doc('_settings').set({roles:clean(S.roles),orgs:clean(S.orgs)}).catch(e=>toast('Save failed: '+e.code)),700)}
 ['input','change','click'].forEach(t=>document.addEventListener(t,e=>{if(view=='set'&&(t!='click'||e.target.closest('button')))saveSet()}));
 function loadSamples(){P=mkSamples();P.forEach(p=>save(p,1));render()}
