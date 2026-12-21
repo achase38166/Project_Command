@@ -147,6 +147,13 @@ h1{font-size:26px!important;font-weight:700;letter-spacing:-.02em;text-align:lef
 .schedule-mode button{border:0;background:transparent;border-radius:999px;padding:9px 12px;font-weight:650;color:var(--m)}.schedule-mode button.active{color:#111}
 .schedule-edit-wrap{overflow-x:auto;max-width:100%}.schedule-edit-table{width:100%;min-width:520px;border-collapse:separate;border-spacing:0 5px}.schedule-edit-table th{font-size:12px;color:var(--m);font-weight:600}.schedule-edit-table th,.schedule-edit-table td{padding:5px}.schedule-edit-table th:first-child,.schedule-edit-table td:first-child{min-width:170px}.schedule-edit-table input{width:100%!important;min-width:80px}.schedule-edit-table input[type=date]{min-width:145px}.schedule-edit-table .money-total{font-weight:700;min-width:100px}.schedule-edit-table .schedule-actions{white-space:nowrap}.schedule-edit-table .schedule-actions button{border:1px solid var(--b);border-radius:8px;background:var(--bg);padding:6px}.schedule-edit-table tfoot td{border-top:1px solid var(--b);font-weight:700}
 @media(prefers-reduced-motion:reduce){.schedule-mode::before{transition:none}}
+
+.cc-financial-box{margin-top:18px;border:1px solid var(--border,#404040);border-radius:14px;padding:16px;background:rgba(128,128,128,.07)}
+.cc-financial-box h3{margin:0 0 14px;font-size:17px}
+.cc-financial-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.cc-financial-grid>div,.cc-financial-grid>label{border:1px solid var(--border,#404040);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.cc-financial-grid small{opacity:.75;font-size:12px}.cc-financial-grid strong{font-size:18px;overflow-wrap:anywhere}
+.cc-financial-grid input{width:100%;box-sizing:border-box}
 </style></head><body><div id="cc-loading" role="status" aria-label="Loading Command Center" aria-live="polite"><div class="cc-load-chart" aria-hidden="true"><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div></div></div><div id="sc" onclick="side=0;render()"></div><div id="dr"></div><nav id="global-nav" aria-label="Main navigation"><button type="button" class="ib" title="Settings" aria-label="Settings" onclick="openSettings()">⚙</button><button type="button" class="ib" title="Home" aria-label="Home" onclick="view='home';side=0;render();scrollTo(0,0)">⌂</button></nav><div id="app"></div><div id="toast"></div><button id="hm" aria-label="Command center home" onclick="view='home';render();scrollTo(0,0)">⌂</button><input type="file" id="f" accept=".xlsx,.xls,.csv" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
@@ -239,9 +246,10 @@ function sced(p){return`<datalist id=ppl>${people().map(n=>`<option value="${esc
 const rowsV=p=>p.rows.map((r,i)=>`<label class=tk style="padding-left:${r.lv=='s'?0:r.lv=='o'?16:32}px;${r.lv=='s'?'font-weight:700;font-size:16px':r.lv=='o'?'font-weight:600':''}"><input type=checkbox ${r.done?'checked':''} onchange="P[cur].rows[${i}].done=this.checked;render()"> <span>${r.crit&&r.d?'\u25a0 ':''}${esc(r.t)||'<small>Not set</small>'}${r.d?` <small>${sd(D(r.d))}</small>`:''}${r.who?` <small>${esc(r.who)}</small>`:''}</span></label>`).join('');
 let scheduleMode='dates';
 function scheduleDisciplines(){return [...new Set([...(S.orgs||[]).map(x=>String(x.discipline||'').trim()),...(S.disciplines||[])].filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}))}
+function addScheduleDiscipline(){S.disciplines??=[];let i=1,n;do{n='New Discipline '+i++}while(scheduleDisciplines().includes(n));S.disciplines.push(n);persistDisciplines();render()}
 function persistDisciplines(){try{localStorage.setItem('cc-custom-disciplines',JSON.stringify(S.disciplines))}catch(e){}saveSet()}
-function addScheduleDiscipline(){S.disciplines??=[];let i=1,name;do{name='New Discipline '+i++}while(scheduleDisciplines().some(d=>d.toLowerCase()===name.toLowerCase()));S.disciplines.push(name);persistDisciplines();render()}
-function renameScheduleDiscipline(oldName,newName){newName=String(newName||'').trim();if(!newName){toast('Enter a discipline name');render();return}if(scheduleDisciplines().some(d=>d.toLowerCase()===newName.toLowerCase()&&d!==oldName)){toast('Discipline already exists');render();return}const i=(S.disciplines||[]).indexOf(oldName);if(i<0)return;S.disciplines[i]=newName;P.forEach(p=>(p.phases||[]).forEach(h=>{if(h.disciplineFees&&Object.prototype.hasOwnProperty.call(h.disciplineFees,oldName)){h.disciplineFees[newName]=h.disciplineFees[oldName];delete h.disciplineFees[oldName]}(h.t||[]).forEach(r=>{if(r.discipline===oldName)r.discipline=newName})}));if(disciplineFilter===oldName)disciplineFilter=newName;persistDisciplines();P.forEach(p=>save(p,1));render()}
+function renameScheduleDiscipline(oldName,newName){newName=String(newName||'').trim();if(!newName||scheduleDisciplines().some(d=>d.toLowerCase()===newName.toLowerCase()&&d!==oldName)){toast('Enter a unique discipline name');render();return}const i=(S.disciplines||[]).indexOf(oldName);if(i<0)return;S.disciplines[i]=newName;P.forEach(p=>(p.phases||[]).forEach(h=>{if(h.disciplineFees&&Object.hasOwn(h.disciplineFees,oldName)){h.disciplineFees[newName]=h.disciplineFees[oldName];delete h.disciplineFees[oldName]}(h.t||[]).forEach(r=>{if(r.discipline===oldName)r.discipline=newName})}));if(disciplineFilter===oldName)disciplineFilter=newName;persistDisciplines();P.forEach(p=>save(p,1));render()}
+
 function scheduleBusinessDays(s,e){if(!/^\d{4}-\d{2}-\d{2}$/.test(s||'')||!/^\d{4}-\d{2}-\d{2}$/.test(e||''))return 0;const a=D(s),b=D(e);if(!Number.isFinite(+a)||!Number.isFinite(+b)||b<a)return 0;let count=0;for(let t=+a;t<=+b;t+=DAY){const day=new Date(t).getDay();if(day!==0&&day!==6)count++}return count}
 function scheduleMoney(v){return money(Number(v)||0)}
 function feeFor(h,d){return Number(h.disciplineFees?.[d])||0}
@@ -261,7 +269,7 @@ function sedit(p){const ds=scheduleDisciplines(),cols=oopCols(p);const modes=['f
  headings='<th>Phase</th><th>Start Date</th><th>End Date</th><th>Weeks</th><th></th>';
  rows=p.phases.map((h,i)=>`<tr><td><input aria-label="Phase name" value="${esc(h.n)}" onchange="P[cur].phases[${i}].n=this.value;render()"></td><td><input type="date" value="${esc(h.s)}" onchange="P[cur].phases[${i}].s=this.value;render()"></td><td><input type="date" value="${esc(h.e)}" onchange="P[cur].phases[${i}].e=this.value;render()"></td><td>${(scheduleBusinessDays(h.s,h.e)/5).toFixed(1)}</td>${phaseActions(i)}</tr>`).join('');
  }else if(scheduleMode==='fees'){
- headings='<th>Phase</th>'+ds.map(d=>`<th>${(S.disciplines||[]).includes(d)?`<input aria-label="Discipline name" value="${esc(d)}" onchange="renameScheduleDiscipline(decodeURIComponent('${encodeURIComponent(d)}'),this.value)" style="min-width:110px;width:130px">`:esc(d)}</th>`).join('')+'<th>LiRo Fee</th><th></th>';
+ headings='<th>Phase</th>'+ds.map(d=>`<th>${(S.disciplines||[]).includes(d)?`<input aria-label="Discipline name" value="${esc(d)}" onchange="renameScheduleDiscipline(decodeURIComponent('${encodeURIComponent(d)}'),this.value)">`:esc(d)}</th>`).join('')+'<th>LiRo Fee</th><th></th>';
  rows=p.phases.map((h,i)=>`<tr><td><input aria-label="Phase name" value="${esc(h.n)}" onchange="P[cur].phases[${i}].n=this.value;render()"></td>${ds.map(d=>`<td><input type="number" min="0" step="0.01" aria-label="${esc(d)} fee" value="${feeFor(h,d)}" oninput="updatePhaseFee(${i},decodeURIComponent('${encodeURIComponent(d)}'),this.value);this.closest('tr').querySelector('.money-total').textContent=scheduleMoney(feeSum(P[cur].phases[${i}]))"></td>`).join('')}<td class="money-total">${scheduleMoney(h.disciplineFees?feeSum(h):h.fee)}</td>${phaseActions(i)}</tr>`).join('');
  footer=`<tr><td>Total</td>${ds.map(d=>`<td>${scheduleMoney(p.phases.reduce((a,h)=>a+feeFor(h,d),0))}</td>`).join('')}<td>${scheduleMoney(p.phases.reduce((a,h)=>a+(h.disciplineFees?feeSum(h):Number(h.fee)||0),0))}</td><td></td></tr>`;
  }else{
@@ -297,10 +305,31 @@ function rec(p){const b=p.sp/(p.bud||1),a=D(pS(p)),z=D(pE(p)),el=Math.min(1,Math
  const op=p.tasks.filter(t=>!t.d).length;if(op>2)r.push(['📝',`${op} tasks are still open`,'Assign owners and dates for each, or move them to the next phase.']);
  const tot=p.phases.reduce((x,h)=>x+dl(h),0),pc=tot/(p.bud||1);r.push([pc>.4?'💸':'💡',`Scripted DL is ${money(tot)}, ${Math.round(pc*100)}% of the fee`,pc>.4?'Labor is heavy for the fee. Rebalance senior hours toward the phases with the most risk.':'Labor is in a healthy range against the fee. Protect it from scope creep.']);
  return r.map(([i,t,d])=>`<div class=rec><span>${i}</span><div><b>${t}</b><br><small>${d}</small></div></div>`).join('')}
+
+function projectFinancials(p){
+ const phases=p.phases||[];
+ const liro=phases.reduce((a,h)=>a+(h.disciplineFees?feeSum(h):Number(h.fee)||0),0);
+ const oop=phases.reduce((a,h)=>a+oopSum(h,p),0);
+ const nsr=liro+oop;
+ const labor=phases.reduce((a,h)=>a+filteredActualAll(p,h).reduce((v,e)=>v+entryCost(e),0),0);
+ const eacdl=phases.reduce((a,h)=>a+phaseEacDL(p,h),0);
+ const bem=Math.max(0,Number(p.bem)||0),billed=Math.max(0,Number(p.billedRevenue)||0);
+ const loaded=labor*(Number(p.lap)||0),total=oop+loaded,eac=bem*eacdl+oop;
+ const pct=eac>0?total/eac:0,earned=nsr*pct-oop;
+ return {liro,oop,nsr,labor,eacdl,bem,billed,loaded,total,eac,pct,earned,variance:earned-billed,mult:labor>0?earned/labor:0};
+}
+function filteredActualAll(p,h){const old=disciplineFilter;try{disciplineFilter='All';return filteredActual(p,h)}finally{disciplineFilter=old}}
+function phaseEacDL(p,h){const old=disciplineFilter;try{disciplineFilter='All';return ppv(p,h).eacdl}finally{disciplineFilter=old}}
+function setProjectFinancialInput(field,value){const p=P[cur];p[field]=Math.max(0,Number(value)||0);save(p);const box=document.getElementById('project-financial-kpis');if(box)box.outerHTML=projectFinancialCard(p)}
+function projectFinancialCard(p){const f=projectFinancials(p);
+ const items=[['Earned Revenue - Billed Revenue',money(f.variance)],['NSR',money(f.nsr)],['LiRo Fee',money(f.liro)],['Subs+OOP',money(f.oop)],['Labor Cost',money(f.labor)],['Loaded Labor',money(f.loaded)],['Total Cost',money(f.total)],['EAC DL',money(f.eacdl)],['EAC',money(f.eac)],['% Complete',(f.pct*100).toFixed(1)+'%'],['Earned Revenue',money(f.earned)],['Effective Multiplier',f.mult.toFixed(2)+'x']];
+ return `<section id="project-financial-kpis" class="cc-financial-box"><h3>Project Financials</h3><div class="cc-financial-grid"><label><small>Billed Revenue</small><input type="number" min="0" step="0.01" value="${f.billed}" onchange="setProjectFinancialInput('billedRevenue',this.value)"></label><label><small>BEM</small><input type="number" min="0" step="0.01" value="${f.bem}" onchange="setProjectFinancialInput('bem',this.value)"></label>${items.map(([k,v])=>`<div><small>${k}</small><strong>${v}</strong></div>`).join('')}</div></section>`;
+}
+
 function proj(){const p=P[cur],e=edit.info||p.draft,end=new Date(pE(p)+'T00:00:00');
- const info=e?`<div class=kv>${fi('Project number (required)','num')}${fi('Project name (required)','name')}${fi('Client','client')}${fi('Type','type')}${fi('Project manager','pm')}${fi('Fee','bud','number')}${fi('Setup LAP multiplier','lap','number')}${fi('Spent to date','sp','number')}</div>`:`<div class=kv><div><small>Project number</small>${p.num||'Not set'}</div><div><small>Client</small>${p.client}</div><div><small>Type</small>${p.type}</div><div><small>Project manager</small>${p.pm}</div><div><small>Fee</small>${money(p.bud)}</div><div><small>Setup LAP multiplier</small>${(+p.lap||0).toFixed(2)}</div><div><small>Spent</small>${money(p.sp)} (${Math.round(p.sp/(p.bud||1)*100)}%)</div><div><small>Remaining</small>${money(p.bud-p.sp)}</div><div><small>Start</small>${pS(p)}</div><div><small>End</small>${pE(p)}</div><div><small>Current phase</small>${curPh(p)}</div></div>`;
+ const info=e?`<div class=kv>${fi('Project number (required)','num')}${fi('Project name (required)','name')}${fi('Client','client')}${fi('Type','type')}${fi('Project manager','pm')}${fi('Fee','bud','number')}${fi('Setup LAP multiplier','lap','number')}${fi('Spent to date','sp','number')}</div>`:`<div class=kv><div><small>Project number</small>${p.num||'Not set'}</div><div><small>Client</small>${p.client}</div><div><small>Type</small>${p.type}</div><div><small>Project manager</small>${p.pm}</div><div><small>Fee</small>${money(p.bud)}</div><div><small>Setup LAP multiplier</small>${(+p.lap||0).toFixed(2)}</div><div><small>Spent</small>${money(p.sp)} (${Math.round(p.sp/(p.bud||1)*100)}%)</div><div><small>Remaining</small>${money(p.bud-p.sp)}</div><div><small>Start</small>${pS(p)}</div><div><small>End</small>${pE(p)}</div><div><small>Current phase</small>${curPh(p)}</div>${p.imported?`<div><small>Deltek Source</small>${esc(p.imported.filename||p.imported.fileName||'Deltek JTD')}<br><small>Last import: ${esc(p.imported.importedAt?new Date(p.imported.importedAt).toLocaleString():p.imported.asOf||'Not recorded')}</small></div>`:''}</div>`;
  return(p.draft?`<header><button class=ib onclick="cancelNew()">Cancel</button><h1>New project</h1><button class=ib onclick="saveNew()">Save</button></header>`:`<header><button class=ib onclick="view='home';render()">← Projects</button><h1>${p.name}</h1>${disciplinePicker()}${p.ghost?`<button class=ib onclick="setupGhost(${cur})">Set up project</button>`:``}</header>`)
- +card('info','Project information'+(importStale(p)?' <span title="Deltek import older than five business days" style="display:inline-grid;place-items:center;border-radius:50%;background:#c62828;color:white;width:20px;height:20px">×</span>':''),info+(p.imported?importMeta(p):''),!p.draft)
+ +card('info','Project information'+(importStale(p)?' <span title="Deltek import older than five business days" style="display:inline-grid;place-items:center;border-radius:50%;background:#c62828;color:white;width:20px;height:20px">×</span>':''),info+projectFinancialCard(p),!p.draft)
  +card('sch','Schedule','<small>Tap a bar to open the Drive.</small><div class=project-gantt>'+gantt2(p)+'</div>'+(edit.sch?sedit(p):''),1)
  +card('pbp','Play-By-Play',importSummary(p))
  +card('nt','Notifications and tasks',`${nts(p).map(n=>`<div class=nt style="cursor:default">🔔 ${esc(n.t)}${n.id?` <button class=eb onclick="chk('${n.id}')">Checked in</button>`:''}</div>`).join('')||'<small>No notifications.</small>'}<h4 style="margin:12px 0 4px">PM tasks</h4>${p.tasks.map((t,i)=>`<label class=tk><input type=checkbox ${t.d?'checked':''} onchange="P[cur].tasks[${i}].d=this.checked"> ${t.t}</label>`).join('')}`)
@@ -443,7 +472,7 @@ async function saveSettingsNow(){
    if(!db||!user)throw Error('Sign in before saving settings');
    await db.collection('projects').doc('_settings').set({roles:clean(S.roles),orgs:clean(S.orgs),disciplines:clean(S.disciplines||[])});
   }
-  try{localStorage.setItem('cc-org-map',JSON.stringify(S.orgs));localStorage.setItem('cc-custom-disciplines',JSON.stringify(S.disciplines||[]))}catch(e){}
+  try{localStorage.setItem('cc-org-map',JSON.stringify(S.orgs))}catch(e){}
   const overlay=document.createElement('div');overlay.id='cc-loading';overlay.setAttribute('role','status');overlay.setAttribute('aria-label','Reloading Command Center');
   overlay.innerHTML='<div class="cc-load-chart" aria-hidden="true"><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div></div>';
   document.body.appendChild(overlay);
