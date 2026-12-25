@@ -188,6 +188,18 @@ h1{font-size:26px!important;font-weight:700;letter-spacing:-.02em;text-align:lef
 .phase-plan-forecast.collapsed .phase-finance-pair,.phase-plan-forecast.collapsed .phase-finance-summary{display:none!important}
 .phase-plan-forecast.collapsed .phase-finance-line{height:26px;margin-bottom:0}
 .phase-plan-forecast.collapsed .phase-finance-divider{height:25px}
+
+/* Phase Plan: consistent card header and intrinsic expanded height. */
+.drive-timeline-card{padding-top:0!important;overflow:visible!important;height:auto!important;max-height:none!important}
+.drive-timeline-card .phase-plan-title{min-height:0!important;height:auto!important;padding-top:12px;padding-bottom:12px;display:flex;align-items:center;box-sizing:border-box}
+.drive-timeline-card .phase-plan-title>b{line-height:1.3;align-self:center}
+.drive-timeline-card .bd,.phase-plan-forecast{height:auto!important;max-height:none!important;overflow:visible!important}
+.phase-plan-forecast:not(.collapsed) .phase-finance-line{height:auto!important;min-height:0!important;margin-bottom:12px!important;padding-top:65px;padding-bottom:0;box-sizing:border-box}
+.phase-plan-forecast:not(.collapsed) .phase-finance-summary.stacked-finance-summary{position:relative!important;top:auto!important;left:auto!important;right:auto!important;display:grid!important;height:auto!important;min-height:0!important;overflow:visible!important;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.phase-plan-forecast:not(.collapsed) .finance-stack{height:auto!important;min-height:0!important}
+.phase-plan-forecast:not(.collapsed) .finance-stack>div{height:auto!important;min-height:0!important;overflow-wrap:anywhere}
+.phase-plan-forecast.collapsed .phase-finance-line{height:26px!important;min-height:0!important;padding:0!important;margin-bottom:0!important}
+@media(max-width:480px){.phase-plan-forecast:not(.collapsed) .phase-finance-line{padding-top:72px}}
 </style></head><body><div id="cc-loading" role="status" aria-label="Loading Command Center" aria-live="polite"><div class="cc-load-chart" aria-hidden="true"><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div></div></div><div id="sc" onclick="side=0;render()"></div><div id="dr"></div><nav id="global-nav" aria-label="Main navigation"><button type="button" class="ib" title="Settings" aria-label="Settings" onclick="openSettings()">⚙</button><button type="button" class="ib" title="Home" aria-label="Home" onclick="view='home';side=0;render();scrollTo(0,0)">⌂</button></nav><div id="app"></div><div id="toast"></div><button id="hm" aria-label="Command center home" onclick="view='home';render();scrollTo(0,0)">⌂</button><input type="file" id="f" accept=".xlsx,.xls,.csv" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
