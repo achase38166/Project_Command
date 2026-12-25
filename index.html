@@ -208,6 +208,21 @@ h1{font-size:26px!important;font-weight:700;letter-spacing:-.02em;text-align:lef
 .etc-mode-switch button.active{color:#111}
 @media(prefers-reduced-motion:reduce){.etc-mode-switch::before{transition:none}}
 @media(max-width:640px){.etc-mode-switch{min-width:120px}.etc-mode-switch button{padding:6px 8px;font-size:12px}}
+
+/* Project Plan timeline shares the Schedule Gantt's 92px label gutter. */
+.project-plan-timeline{padding:8px 14px 16px;border-top:1px solid var(--b)}
+.project-plan-timeline .gr{height:64px}
+.project-plan-timeline .gt{height:64px;border-left:0;overflow:visible}
+.project-plan-axis{position:absolute;left:0;right:0;top:30px;border-top:2px solid var(--t)}
+.project-plan-marker{position:absolute;top:13px;height:35px;width:0;border-left:2px solid var(--t);pointer-events:none}
+.project-plan-marker.phase{border-left:1px solid var(--m)}
+.project-plan-marker.today{border-left:2px solid var(--f);z-index:2}
+.project-plan-marker.today:after{content:'';position:absolute;top:35px;left:-3px;width:5px;height:5px;border-radius:50%;background:var(--f)}
+.project-plan-timeline .gr>span{width:92px}
+.project-plan-timeline .project-plan-dates{display:flex;justify-content:space-between;margin-top:3px;font-size:11px;color:var(--m)}
+.project-plan-timeline .project-plan-dates span{max-width:45%;overflow-wrap:anywhere}
+.project-plan-card .bd{border-top:0;padding-top:0}
+@media(max-width:480px){.project-plan-timeline{padding-left:14px;padding-right:14px}.project-plan-timeline .gr>span{width:92px}}
 </style></head><body><div id="cc-loading" role="status" aria-label="Loading Command Center" aria-live="polite"><div class="cc-load-chart" aria-hidden="true"><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div></div></div><div id="sc" onclick="side=0;render()"></div><div id="dr"></div><nav id="global-nav" aria-label="Main navigation"><button type="button" class="ib" title="Settings" aria-label="Settings" onclick="openSettings()">⚙</button><button type="button" class="ib" title="Home" aria-label="Home" onclick="view='home';side=0;render();scrollTo(0,0)">⌂</button></nav><div id="app"></div><div id="toast"></div><button id="hm" aria-label="Command center home" onclick="view='home';render();scrollTo(0,0)">⌂</button><input type="file" id="f" accept=".xlsx,.xls,.csv" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
@@ -381,11 +396,23 @@ function projectFinancialCard(p){const f=projectFinancials(p);
  return `<section id="project-financial-kpis" class="cc-financial-box"><div class="cc-financial-grid"><label><small>Billed Revenue</small><input type="number" min="0" step="0.01" value="${f.billed}" onchange="setProjectFinancialInput('billedRevenue',this.value)"></label>${items.map(([k,v])=>`<div><small>${k}</small><strong>${v}</strong></div>`).join('')}</div></section>`;
 }
 
+function projectPlanTimeline(p){
+ const phases=(p.phases||[]).filter(h=>/^\d{4}-\d{2}-\d{2}$/.test(h.s||'')&&/^\d{4}-\d{2}-\d{2}$/.test(h.e||'')&&Number.isFinite(+D(h.s))&&Number.isFinite(+D(h.e)));
+ if(!phases.length)return '<div class="project-plan-timeline"><small>No phase dates available.</small></div>';
+ const a=new Date(Math.min(...phases.map(h=>+D(h.s)))),z=new Date(Math.max(...phases.map(h=>+D(h.e))));
+ const span=Math.max(1,(z-a)/DAY+1),pos=d=>Math.max(0,Math.min(100,(d-a)/DAY/span*100));
+ const marker=(x,kind,title)=>`<i class="project-plan-marker ${kind}" style="left:${x}%" title="${esc(title)}"></i>`;
+ const ends=[...new Set(phases.map(h=>h.e))].sort();
+ const markers=marker(0,'start','Project start: '+displayDate(F(a)))+ends.map(e=>marker(pos(D(e)),'phase','Phase end: '+displayDate(e))).join('')+marker(100,'end','Project end: '+displayDate(F(z)));
+ const now=(today>=a&&today<=z)?marker(pos(today),'today','Today: '+displayDate(F(today))):'';
+ return `<div class="project-plan-timeline"><div class="gr"><span></span><div class="gt"><div class="project-plan-axis"></div>${markers}${now}</div></div><div class="gr" style="height:auto"><span></span><div class="gt" style="height:auto"><div class="project-plan-dates"><span>${displayDate(F(a))}</span><span>${displayDate(F(z))}</span></div></div></div></div>`;
+}
+function projectPlanCard(p){return `<section class="card project-plan-card"><div class="bar" onclick="tog('projectPlan')"><span class="arr ${open.projectPlan?'o':''}">▾</span><b>Project Plan</b></div>${projectPlanTimeline(p)}${open.projectPlan?`<div class="bd">${projectFinancialCard(p)}</div>`:''}</section>`}
 function proj(){const p=P[cur],e=edit.info||p.draft,end=new Date(pE(p)+'T00:00:00');
  const info=e?`<div class=kv>${fi('Project number (required)','num')}${fi('Project name (required)','name')}${fi('Client','client')}${fi('Type','type')}${fi('Project manager','pm')}${fi('Fee','bud','number')}${fi('Setup LAP multiplier','lap','number')}${fi('Spent to date','sp','number')}</div>`:`<div class=kv><div><small>Project number</small>${p.num||'Not set'}</div><div><small>Client</small>${p.client}</div><div><small>Type</small>${p.type}</div><div><small>Project manager</small>${p.pm}</div><div><small>Fee</small>${money(p.bud)}</div><div><small>Setup LAP multiplier</small>${(+p.lap||0).toFixed(2)}</div><div><small>Spent</small>${money(p.sp)} (${Math.round(p.sp/(p.bud||1)*100)}%)</div><div><small>Remaining</small>${money(p.bud-p.sp)}</div><div><small>Start</small>${pS(p)}</div><div><small>End</small>${pE(p)}</div><div><small>Current phase</small>${curPh(p)}</div>${p.imported?`<div><small>Deltek Source</small>${esc(p.imported.filename||p.imported.fileName||'Deltek JTD')}<br><small>Last import: ${esc(p.imported.importedAt?new Date(p.imported.importedAt).toLocaleString():p.imported.asOf||'Not recorded')}</small></div>`:''}</div>`;
  return(p.draft?`<header><button class=ib onclick="cancelNew()">Cancel</button><h1>New project</h1><button class=ib onclick="saveNew()">Save</button></header>`:`<header><button class=ib onclick="view='home';render()">← Projects</button><h1>${p.name}</h1>${p.ghost?`<button class=ib onclick="setupGhost(${cur})">Set up project</button>`:``}</header>`)
  +card('info','Project information'+(importStale(p)?' <span title="Deltek import older than five business days" style="display:inline-grid;place-items:center;border-radius:50%;background:#c62828;color:white;width:20px;height:20px">×</span>':''),info,!p.draft)
- +card('projectPlan','Project Plan',projectFinancialCard(p))
+ +projectPlanCard(p)
  +card('sch','Schedule','<small>Tap a bar to open the Drive.</small><div class=project-gantt>'+gantt2(p)+'</div>'+(edit.sch?sedit(p):''),1)
  +card('pbp','Play-By-Play',importSummary(p))
  +card('nt','Notifications and tasks',`${nts(p).map(n=>`<div class=nt style="cursor:default">🔔 ${esc(n.t)}${n.id?` <button class=eb onclick="chk('${n.id}')">Checked in</button>`:''}</div>`).join('')||'<small>No notifications.</small>'}<h4 style="margin:12px 0 4px">PM tasks</h4>${p.tasks.map((t,i)=>`<label class=tk><input type=checkbox ${t.d?'checked':''} onchange="P[cur].tasks[${i}].d=this.checked"> ${t.t}</label>`).join('')}`)
