@@ -209,20 +209,31 @@ h1{font-size:26px!important;font-weight:700;letter-spacing:-.02em;text-align:lef
 @media(prefers-reduced-motion:reduce){.etc-mode-switch::before{transition:none}}
 @media(max-width:640px){.etc-mode-switch{min-width:120px}.etc-mode-switch button{padding:6px 8px;font-size:12px}}
 
-/* Project Plan timeline shares the Schedule Gantt's 92px label gutter. */
 .project-plan-timeline{padding:8px 14px 16px;border-top:1px solid var(--b)}
-.project-plan-timeline .gr{height:64px}
-.project-plan-timeline .gt{height:64px;border-left:0;overflow:visible}
+.project-plan-timeline .gr{height:64px}.project-plan-timeline .gt{height:64px;border-left:0;overflow:visible}
 .project-plan-axis{position:absolute;left:0;right:0;top:30px;border-top:2px solid var(--t)}
 .project-plan-marker{position:absolute;top:13px;height:35px;width:0;border-left:2px solid var(--t);pointer-events:none}
 .project-plan-marker.phase{border-left:1px solid var(--m)}
-.project-plan-marker.today{border-left:2px solid var(--f);z-index:2}
-.project-plan-marker.today:after{content:'';position:absolute;top:35px;left:-3px;width:5px;height:5px;border-radius:50%;background:var(--f)}
+.project-plan-marker.today{border-left:2px solid var(--f);height:92px;z-index:2}
 .project-plan-timeline .gr>span{width:92px}
 .project-plan-timeline .project-plan-dates{display:flex;justify-content:space-between;margin-top:3px;font-size:11px;color:var(--m)}
 .project-plan-timeline .project-plan-dates span{max-width:45%;overflow-wrap:anywhere}
 .project-plan-card .bd{border-top:0;padding-top:0}
-@media(max-width:480px){.project-plan-timeline{padding-left:14px;padding-right:14px}.project-plan-timeline .gr>span{width:92px}}
+.project-plan-forecast{position:relative;height:75px;margin-left:92px;display:flex;align-items:flex-start}
+.project-plan-forecast .forecast-anchor{position:absolute;top:0;left:var(--today-x);width:0;height:58px;border-left:2px solid var(--f)}
+.project-plan-forecast .forecast-values{position:absolute;top:5px;left:var(--today-x);display:flex;gap:16px;transform:translateX(-50%);align-items:flex-start;max-width:100%}
+.project-plan-forecast .forecast-item{min-width:84px;display:flex;flex-direction:column;gap:3px;font-size:12px}
+.project-plan-forecast .forecast-item:first-child{text-align:right}.project-plan-forecast .forecast-item:last-child{text-align:left}
+.project-plan-forecast .forecast-item b{font-size:15px;white-space:nowrap}
+.project-plan-forecast .forecast-gap{flex:0 0 2px;width:2px;height:45px}
+@media(max-width:480px){.project-plan-forecast .forecast-values{gap:8px}.project-plan-forecast .forecast-item{min-width:65px;font-size:11px}.project-plan-forecast .forecast-item b{font-size:12px}}
+
+.project-plan-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.project-plan-summary-stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+.project-plan-summary-item{padding:12px;border:1px solid var(--b);border-radius:10px;min-width:0;display:flex;flex-direction:column;gap:5px}
+.project-plan-summary-item small{font-size:12px;opacity:.8}
+.project-plan-summary-item strong{font-size:clamp(14px,1.8vw,20px);overflow-wrap:anywhere}
+@media(max-width:480px){.project-plan-summary{gap:6px}.project-plan-summary-stack{gap:6px}.project-plan-summary-item{padding:7px}.project-plan-summary-item small{font-size:10px}}
 </style></head><body><div id="cc-loading" role="status" aria-label="Loading Command Center" aria-live="polite"><div class="cc-load-chart" aria-hidden="true"><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div></div></div><div id="sc" onclick="side=0;render()"></div><div id="dr"></div><nav id="global-nav" aria-label="Main navigation"><button type="button" class="ib" title="Settings" aria-label="Settings" onclick="openSettings()">⚙</button><button type="button" class="ib" title="Home" aria-label="Home" onclick="view='home';side=0;render();scrollTo(0,0)">⌂</button></nav><div id="app"></div><div id="toast"></div><button id="hm" aria-label="Command center home" onclick="view='home';render();scrollTo(0,0)">⌂</button><input type="file" id="f" accept=".xlsx,.xls,.csv" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
@@ -404,10 +415,23 @@ function projectPlanTimeline(p){
  const marker=(x,kind,title)=>`<i class="project-plan-marker ${kind}" style="left:${x}%" title="${esc(title)}"></i>`;
  const ends=[...new Set(phases.map(h=>h.e))].sort();
  const markers=marker(0,'start','Project start: '+displayDate(F(a)))+ends.map(e=>marker(pos(D(e)),'phase','Phase end: '+displayDate(e))).join('')+marker(100,'end','Project end: '+displayDate(F(z)));
- const now=(today>=a&&today<=z)?marker(pos(today),'today','Today: '+displayDate(F(today))):'';
- return `<div class="project-plan-timeline"><div class="gr"><span></span><div class="gt"><div class="project-plan-axis"></div>${markers}${now}</div></div><div class="gr" style="height:auto"><span></span><div class="gt" style="height:auto"><div class="project-plan-dates"><span>${displayDate(F(a))}</span><span>${displayDate(F(z))}</span></div></div></div></div>`;
+ const active=today>=a&&today<=z,now=active?marker(pos(today),'today','Today: '+displayDate(F(today))):'';
+ const actual=phases.reduce((total,h)=>total+filteredActualAll(p,h).reduce((v,e)=>v+entryCost(e),0),0);
+ const priorDiscipline=disciplineFilter;let etc=0;try{disciplineFilter='All';etc=phases.reduce((total,h)=>{const v=ppv(p,h);return total+v.e*(1+Math.max(0,Number(h.cont)||0)/100)},0)}finally{disciplineFilter=priorDiscipline}
+ const x=active?pos(today):(today<a?0:100);
+ const forecast=`<div class="project-plan-forecast" style="--today-x:${x}%"><div class="forecast-anchor"></div><div class="forecast-values"><div class="forecast-item"><span>Actual DL</span><b>${money(actual)}</b></div><span class="forecast-gap"></span><div class="forecast-item"><span>ETC DL</span><b>${money(etc)}</b></div></div></div>`;
+ return `<div class="project-plan-timeline"><div class="gr"><span></span><div class="gt"><div class="project-plan-axis"></div>${markers}${now}</div></div>${forecast}<div class="gr" style="height:auto"><span></span><div class="gt" style="height:auto"><div class="project-plan-dates"><span>${displayDate(F(a))}</span><span>${displayDate(F(z))}</span></div></div></div></div>`;
 }
-function projectPlanCard(p){return `<section class="card project-plan-card"><div class="bar" onclick="tog('projectPlan')"><span class="arr ${open.projectPlan?'o':''}">▾</span><b>Project Plan</b></div>${projectPlanTimeline(p)}${open.projectPlan?`<div class="bd">${projectFinancialCard(p)}</div>`:''}</section>`}
+function projectPlanSummary(p){
+ const f=projectFinancials(p),lap=Number(p.lap)||0;
+ const dlBudget=lap>0?money(f.liro/lap):'—';
+ const item=(label,value)=>`<div class="project-plan-summary-item"><small>${label}</small><strong>${value}</strong></div>`;
+ return `<div class="project-plan-summary">`+
+ `<div class="project-plan-summary-stack">${item('DL Budget',dlBudget)}${item('LiRo Budget',money(f.liro))}</div>`+
+ `<div class="project-plan-summary-stack">${item('% Complete',(f.pct*100).toFixed(1)+'%')}${item('Effective Multiplier',f.mult.toFixed(2)+'x')}</div>`+
+ `<div class="project-plan-summary-stack">${item('EAC DL',money(f.eacdl))}${item('EAC',money(f.eac))}</div></div>`;
+}
+function projectPlanCard(p){return `<section class="card project-plan-card"><div class="bar" onclick="tog('projectPlan')"><span class="arr ${open.projectPlan?'o':''}">▾</span><b>Project Plan</b></div>${projectPlanTimeline(p)}${open.projectPlan?`<div class="bd">${projectPlanSummary(p)}${projectFinancialCard(p)}</div>`:''}</section>`}
 function proj(){const p=P[cur],e=edit.info||p.draft,end=new Date(pE(p)+'T00:00:00');
  const info=e?`<div class=kv>${fi('Project number (required)','num')}${fi('Project name (required)','name')}${fi('Client','client')}${fi('Type','type')}${fi('Project manager','pm')}${fi('Fee','bud','number')}${fi('Setup LAP multiplier','lap','number')}${fi('Spent to date','sp','number')}</div>`:`<div class=kv><div><small>Project number</small>${p.num||'Not set'}</div><div><small>Client</small>${p.client}</div><div><small>Type</small>${p.type}</div><div><small>Project manager</small>${p.pm}</div><div><small>Fee</small>${money(p.bud)}</div><div><small>Setup LAP multiplier</small>${(+p.lap||0).toFixed(2)}</div><div><small>Spent</small>${money(p.sp)} (${Math.round(p.sp/(p.bud||1)*100)}%)</div><div><small>Remaining</small>${money(p.bud-p.sp)}</div><div><small>Start</small>${pS(p)}</div><div><small>End</small>${pE(p)}</div><div><small>Current phase</small>${curPh(p)}</div>${p.imported?`<div><small>Deltek Source</small>${esc(p.imported.filename||p.imported.fileName||'Deltek JTD')}<br><small>Last import: ${esc(p.imported.importedAt?new Date(p.imported.importedAt).toLocaleString():p.imported.asOf||'Not recorded')}</small></div>`:''}</div>`;
  return(p.draft?`<header><button class=ib onclick="cancelNew()">Cancel</button><h1>New project</h1><button class=ib onclick="saveNew()">Save</button></header>`:`<header><button class=ib onclick="view='home';render()">← Projects</button><h1>${p.name}</h1>${p.ghost?`<button class=ib onclick="setupGhost(${cur})">Set up project</button>`:``}</header>`)
