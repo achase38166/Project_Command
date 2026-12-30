@@ -277,6 +277,20 @@ h1{font-size:26px!important;font-weight:700;letter-spacing:-.02em;text-align:lef
 }
 @media(min-width:600px) and (max-width:899px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
  .cc-reload-button{font-size:28px!important;line-height:1;font-weight:600}.cc-reload-error{position:absolute;left:50%;top:62%;transform:translateX(-50%);width:min(90vw,520px);background:#8c1b1b;color:#fff;padding:15px 20px;border:2px solid #ffb4b4;border-radius:12px;text-align:center;font-size:15px;box-shadow:0 8px 25px #0008;z-index:2}#cc-loading{isolation:isolate}
+
+.project-gantt .project-gantt-axis{height:45px;position:relative;margin:0 0 4px;border-bottom:1px solid var(--b);font-variant-numeric:tabular-nums}
+.project-gantt-axis span{position:absolute;white-space:nowrap;font-size:11px;color:var(--m);transform:translateX(-50%)}
+.project-gantt-axis .project-axis-year{top:0;font-size:13px;font-weight:750;color:var(--t)}
+.project-gantt-axis .project-axis-month{top:23px}
+.project-gantt-row{height:54px}.project-gantt-track{height:100%;position:relative;border-bottom:1px solid var(--b)}
+.project-axis-grid{position:absolute;top:0;bottom:0;border-left:1px solid var(--b);pointer-events:none}
+.project-axis-grid.year{border-left:2px solid var(--m)}
+.project-number-bar{position:absolute;top:17px;height:23px;min-width:14px;border:0;border-radius:12px;background:var(--t);color:var(--bg);padding:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:750;cursor:pointer;overflow:hidden}
+.project-number-bar.now{background:var(--f);color:#fff}.project-number-bar:focus-visible{outline:3px solid var(--f);outline-offset:2px}
+.project-gantt-track .mk{top:2px;z-index:1}.project-gantt-track .td{z-index:1}
+.project-plan-timeline .gr>span{display:none}.project-plan-timeline .project-plan-forecast{margin-left:0}
+.project-plan-timeline .gr>.gt{width:100%;flex:1}
+@media(max-width:480px){.project-gantt-axis span{font-size:10px}.project-gantt-axis .project-axis-year{font-size:11px}.project-number-bar{font-size:11px}}
 </style><style id="dso-style">.dso-status{display:inline-block;padding:5px 9px;border:2px solid var(--b);border-radius:9px;font-weight:650}.dso-status.yellow{border-color:#d6a51a}.dso-status.red{border-color:#d93b35}.dso-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.dso-kpis>div{border:1px solid var(--b);border-radius:10px;padding:10px;min-width:0}.dso-kpis small{display:block;margin-bottom:5px}@media(max-width:480px){.dso-kpis{grid-template-columns:1fr 1fr}}.billing-table .paid-control{display:flex;align-items:center;gap:4px;font-size:12px}</style></head><body><div id="cc-loading" role="status" aria-label="Loading Command Center" aria-live="polite"><div class="cc-load-chart" aria-hidden="true"><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div></div></div><div id="sc" onclick="side=0;render()"></div><div id="dr"></div><nav id="global-nav" aria-label="Main navigation"><button type="button" class="ib" title="Settings" aria-label="Settings" onclick="openSettings()">⚙</button><button type="button" class="ib" title="Home" aria-label="Home" onclick="view='home';side=0;render();scrollTo(0,0)">⌂</button></nav><div id="app"></div><div id="toast"></div><button id="hm" aria-label="Command center home" onclick="view='home';render();scrollTo(0,0)">⌂</button><input type="file" id="f" accept=".xlsx,.xls,.csv" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
@@ -344,7 +358,34 @@ const lines=(a,z)=>{const sp=(z-a)/DAY+1;let s='';for(let d=new Date(a.getFullYe
 const hdr=(a,z)=>{const sp=(z-a)/DAY+1;let t=`<u style="left:0">${lab(a,1)}</u>`;for(let d=new Date(a.getFullYear(),a.getMonth()+1,1);d<=z;d.setMonth(d.getMonth()+1))t+=`<u style="left:${(d-a)/DAY/sp*100}%">${lab(d)}</u>`;return t};
 const td=(a,z)=>today>=a&&today<=z?`<i class=td style="left:${(today-a)/DAY/((z-a)/DAY+1)*100}%"></i>`:'';
 const bars=(h,a,sp,oc,p)=>{const x=d=>Math.min(100,Math.max(0,(d-a)/DAY/sp*100));return`<div class="gb ${inPh(h)?'now':''}" style="left:${x(D(h.s))}%;width:${((D(h.e)-D(h.s))/DAY+1)/sp*100}%" onclick="${oc}"></div>`+dated(p).filter(r=>phOf(p,r.d)===h).map(r=>`<i class="mk ${r.crit?'sq':''} ${r.done?'fl':''}" style="left:${x(D(r.d))}%"></i>`).join('')};
-function gantt2(p){const a=D(pS(p)),z=D(pE(p)),sp=(z-a)/DAY+1;return`<div class=gr><span></span><div class=gt style="height:20px">${hdr(a,z)}</div></div>`+p.phases.map((h,i)=>h.additional?'':`<div class=gr><span>${h.n}</span><div class=gt>${lines(a,z)}${td(a,z)}${bars(h,a,sp,`drv(${i})`,p)}</div></div>`).join('')+`<small>■ critical item, ● other dated item. Hollow is open, filled is complete.</small>`}
+function projectAxisSpec(a,z){
+ const months=(z.getFullYear()-a.getFullYear())*12+z.getMonth()-a.getMonth()+1;
+ return {months,step:months>36?3:1,labelStep:months<12?1:months>24?6:3,yearsOnly:months>36};
+}
+function projectAxis(p){
+ const a=D(pS(p)),z=D(pE(p)),sp=Math.max(1,(z-a)/DAY+1),spec=projectAxisSpec(a,z);
+ const x=d=>Math.max(0,Math.min(100,(d-a)/DAY/sp*100));
+ let grid='',labels='';
+ for(let d=new Date(a.getFullYear(),a.getMonth(),1);d<=z;d.setMonth(d.getMonth()+1)){
+  const yearStart=d.getMonth()===0,quarter=d.getMonth()%3===0,showLine=spec.step===1||quarter;
+  if(d>=a&&showLine)grid+=`<i class="project-axis-grid ${yearStart?'year':''}" style="left:${x(d)}%"></i>`;
+  if(yearStart){if(d>=a)labels+=`<span class="project-axis-year" style="left:${x(d)}%">${d.getFullYear()}</span>`;}
+  if(!spec.yearsOnly&&d>=a&&d.getMonth()%spec.labelStep===0)labels+=`<span class="project-axis-month" style="left:${x(d)}%">${d.toLocaleString('en-US',{month:'short'})}</span>`;
+ }
+ if(!labels||!labels.includes('project-axis-year'))labels+=`<span class="project-axis-year" style="left:0">${a.getFullYear()}</span>`;
+ return {a,z,sp,grid,labels};
+}
+function gantt2(p){const axis=projectAxis(p),{a,z,sp,grid,labels}=axis;
+ const dated=p.phases.map((h,i)=>({h,i})).filter(x=>!x.h.additional&&/^\d{4}-\d{2}-\d{2}$/.test(x.h.s||'')&&/^\d{4}-\d{2}-\d{2}$/.test(x.h.e||''));
+ const x=d=>Math.max(0,Math.min(100,(D(d)-a)/DAY/sp*100));
+ const rows=dated.map(({h,i},order)=>{
+  const start=x(h.s),end=x(h.e),width=Math.max(.4,end-start+100/sp);
+  const markers=datedScopeMarkers(p,h,a,sp);
+  return `<div class="project-gantt-row"><div class="project-gantt-track">${grid}${td(a,z)}<button type="button" class="project-number-bar ${inPh(h)?'now':''}" style="left:${start}%;width:${Math.min(100-start,width)}%" title="${esc(h.n)}: open Drive" aria-label="Phase ${order+1}: ${esc(h.n)}. Open Drive" onclick="drv(${i})"><span>${order+1}</span></button>${markers}</div></div>`;
+ }).join('');
+ return `<div class="project-gantt-axis">${labels}</div>${rows}<small>Tap a numbered bar to open its phase in the Drive. Numbering follows the dated phase order.</small>`;
+}
+function datedScopeMarkers(p,h,a,sp){const x=d=>Math.max(0,Math.min(100,(D(d)-a)/DAY/sp*100));return dated(p).filter(r=>phOf(p,r.d)===h).map(r=>`<i class="mk ${r.crit?'sq':''} ${r.done?'fl':''}" style="left:${x(r.d)}%" title="${esc(r.t||'Milestone')}"></i>`).join('')}
 function pole(p,i0){const h=p.phases[i0],a=D(h.s),z=D(h.e),sp=(z-a)/DAY+1,x=d=>Math.min(100,Math.max(0,(d-a)/DAY/sp*100)),it=dated(p).filter(r=>phOf(p,r.d)===h);
  if(!it.length)return'<small>No dated scope items fall in this phase. Add due dates in the Scope card.</small>';
  const ppl=[...new Set(it.map(r=>r.who||'Unassigned'))].sort();
