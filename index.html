@@ -291,6 +291,7 @@ h1{font-size:26px!important;font-weight:700;letter-spacing:-.02em;text-align:lef
 .project-plan-timeline .gr>span{display:none}.project-plan-timeline .project-plan-forecast{margin-left:0}
 .project-plan-timeline .gr>.gt{width:100%;flex:1}
 @media(max-width:480px){.project-gantt-axis span{font-size:10px}.project-gantt-axis .project-axis-year{font-size:11px}.project-number-bar{font-size:11px}}
+ .dso-monthly-trend{display:grid;grid-template-columns:repeat(8,minmax(24px,1fr));gap:4px;align-items:end;min-width:230px;margin:8px 0}.dso-trend-point{display:flex;flex-direction:column;align-items:center;justify-content:end;gap:3px;min-width:0}.dso-trend-point b{font-size:10px;font-weight:650}.dso-trend-point i{display:block;width:70%;min-height:2px;background:var(--f);border-radius:3px 3px 0 0}.dso-trend-point small{font-size:10px}
 </style><style id="dso-style">.dso-status{display:inline-block;padding:5px 9px;border:2px solid var(--b);border-radius:9px;font-weight:650}.dso-status.yellow{border-color:#d6a51a}.dso-status.red{border-color:#d93b35}.dso-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.dso-kpis>div{border:1px solid var(--b);border-radius:10px;padding:10px;min-width:0}.dso-kpis small{display:block;margin-bottom:5px}@media(max-width:480px){.dso-kpis{grid-template-columns:1fr 1fr}}.billing-table .paid-control{display:flex;align-items:center;gap:4px;font-size:12px}</style></head><body><div id="cc-loading" role="status" aria-label="Loading Command Center" aria-live="polite"><div class="cc-load-chart" aria-hidden="true"><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div><div class="cc-load-track"></div></div></div><div id="sc" onclick="side=0;render()"></div><div id="dr"></div><nav id="global-nav" aria-label="Main navigation"><button type="button" class="ib" title="Settings" aria-label="Settings" onclick="openSettings()">⚙</button><button type="button" class="ib" title="Home" aria-label="Home" onclick="view='home';side=0;render();scrollTo(0,0)">⌂</button></nav><div id="app"></div><div id="toast"></div><button id="hm" aria-label="Command center home" onclick="view='home';render();scrollTo(0,0)">⌂</button><input type="file" id="f" accept=".xlsx,.xls,.csv" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
@@ -425,8 +426,37 @@ function portfolioKpis(){
  return `<header><button class=ib onclick="view='home';render()">← Projects</button><h1>Portfolio KPIs</h1><button class=ib onclick="openPortfolio('schedules')">Schedules</button></header>${overview}<section class=card><div class=bar><b>Metrics</b></div><div class=bd><small>Current data only. The eight monthly markers are placeholders until historical snapshots are recorded; no past scores are inferred.</small><div class=portfolio-metrics><table><thead><tr><th>Metric / Definition</th><th>Score</th><th>Monthly trend · 15th</th><th>Status / Action</th></tr></thead><tbody>${metrics.map(metricRow).join('')}${portfolioDsoRow(projects,months)}</tbody></table></div></div></section>`;
 }
 
-function portfolioDsoRow(projects,months){const ds=projects.map(p=>dsoData(p)),known=ds.filter(x=>x.last!==null),unpaid=ds.filter(x=>x.oldest!==null),paid=ds.flatMap(x=>x.paidDays);const last=known.length?Math.max(...known.map(x=>x.last)):null,oldest=unpaid.length?Math.max(...unpaid.map(x=>x.oldest)):null,avg=paid.length?(paid.reduce((a,b)=>a+b,0)/paid.length):null;const ar=ds.reduce((a,x)=>a+x.ar,0),status=last>30||oldest>90?'Behind · Action Needed':last>=23||oldest>=60?'At Risk':last===null?'Not tracked':'On Track';const markers=months.map(d=>`<span style="height:2px" title="${d.toLocaleString('en-US',{month:'short',year:'numeric'})} 15: historical invoice snapshot unavailable"></span>`).join('');return `<tr><td><b>Days Sales Outstanding (DSO)</b><br><small>Billing cycle, oldest unpaid invoice, and average issue-to-payment days</small></td><td><div>Last invoice: ${dsoBadge(last,'cycle')}</div><div>Oldest unpaid: ${dsoBadge(oldest,'aging')}</div><small>Avg payment: ${avg===null?'Not tracked':avg.toFixed(1)+' days'} · A/R ${money(ar)}</small></td><td><div class="metric-trend">${markers}</div><small>15th monthly history not yet recorded</small></td><td><b>${status}</b><br><small>Request subs at day 23; finalize at 28; issue after 30. Follow up unpaid invoices at 60 and 90 days.</small></td></tr>`}
-
+function portfolioDsoHistory(projects,asOf){
+ if(asOf>today)return null;
+ const ages=[];
+ for(const p of projects)for(const i of (p.invoices||[])){
+  const issue=String(i.issuedDate||''),payment=String(i.paidDate||'');
+  if(!i.issued||!/^\d{4}-\d{2}-\d{2}$/.test(issue))continue;
+  const issued=D(issue);if(!Number.isFinite(+issued)||issued>asOf)continue;
+  // Paid dates are required to reconstruct whether an invoice was open historically.
+  if(i.paid&&!/^\d{4}-\d{2}-\d{2}$/.test(payment))continue;
+  if(i.paid&&D(payment)<=asOf)continue;
+  ages.push(Math.max(0,Math.round((asOf-issued)/DAY)));
+ }
+ return ages.length?{average:ages.reduce((a,b)=>a+b,0)/ages.length,count:ages.length}:null;
+}
+function portfolioDsoRow(projects,months){
+ const records=projects.map(p=>({p,data:dsoData(p)}));
+ const lastProject=records.filter(x=>x.data.last!==null).sort((a,b)=>b.data.last-a.data.last)[0];
+ const oldestProject=records.filter(x=>x.data.oldest!==null).sort((a,b)=>b.data.oldest-a.data.oldest)[0];
+ const last=lastProject?.data.last??null,oldest=oldestProject?.data.oldest??null;
+ const paid=records.flatMap(x=>x.data.paidDays),avg=paid.length?paid.reduce((a,b)=>a+b,0)/paid.length:null;
+ const ar=records.reduce((a,x)=>a+x.data.ar,0);
+ const status=last>30||oldest>90?'Behind · Action Needed':last>=23||oldest>=60?'At Risk':last===null?'Not tracked':'On Track';
+ const oldestInvoice=oldestProject?(oldestProject.p.invoices||[]).filter(i=>i.issued&&!i.paid&&invoiceAge(i.issuedDate)!==null).sort((a,b)=>D(a.issuedDate)-D(b.issuedDate))[0]:null;
+ const projectLabel=x=>x?esc((x.p.num||'')+' · '+(x.p.name||'Unnamed project')):'Not available';
+ const trend=months.map(d=>({date:d,data:portfolioDsoHistory(projects,d)}));
+ const known=trend.map(x=>x.data?.average).filter(v=>v!==undefined),scale=Math.max(30,...known);
+ const markers=trend.map(x=>{const label=x.date.toLocaleString('en-US',{month:'short',year:'numeric'}),v=x.data?.average;
+  return `<div class="dso-trend-point" title="${label} 15: ${v===undefined?'Not available':v.toFixed(1)+' days from '+x.data.count+' unpaid invoices'}"><b>${v===undefined?'N/A':v.toFixed(1)}</b><i style="height:${v===undefined?2:Math.max(4,v/scale*42)}px;opacity:${v===undefined?.22:.85}"></i><small>${x.date.toLocaleString('en-US',{month:'short'})}</small></div>`;
+ }).join('');
+ return `<tr><td><b>Days Sales Outstanding (DSO)</b><br><small>Billing cycle, oldest unpaid invoice, and average issue-to-payment days</small></td><td><div>Last invoice: ${dsoBadge(last,'cycle')}</div><div>Oldest unpaid: ${dsoBadge(oldest,'aging')}</div><small>Avg payment: ${avg===null?'Not tracked':avg.toFixed(1)+' days'} · A/R ${money(ar)}</small></td><td><div class="dso-monthly-trend" aria-label="Average outstanding invoice age on the 15th of each month">${markers}</div><small>Average age of unpaid invoices on each 15th; N/A where no eligible invoices exist.</small></td><td><b>${status}</b><br><small>Longest since last invoice: ${projectLabel(lastProject)} (${last===null?'N/A':last+' days'}).</small><br><small>Oldest unpaid: ${projectLabel(oldestProject)}${oldestInvoice?' · Invoice '+esc(oldestInvoice.number||'Unnumbered'):''} (${oldest===null?'N/A':oldest+' days'}).</small><br><small>Request subs at day 23; finalize at 28; issue after 30. Follow up unpaid invoices at 60 and 90 days.</small></td></tr>`;
+}
 function port(){const configured=P.map((p,i)=>({p,i})).filter(x=>!x.p.ghost&&!x.p.archived),ghosts=P.map((p,i)=>({p,i})).filter(x=>x.p.ghost&&!x.p.archived),all=[...configured,...ghosts].filter(x=>x.p.phases?.length);if(!all.length)return '<p>No schedules available.</p>';const win=new Date(today.getFullYear(),today.getMonth()-3,1),a=new Date(Math.min(+win,...all.map(x=>+D(pS(x.p))).filter(Number.isFinite))),z=new Date(Math.max(+new Date(today.getFullYear(),today.getMonth()+6,1),...all.map(x=>+D(pE(x.p))).filter(Number.isFinite))),sp=(z-a)/DAY+1,months=(z.getFullYear()-a.getFullYear())*12+z.getMonth()-a.getMonth()+1,width=Math.max(1600,months*140);const row=({p,i},g=false)=>`<div class="${g?'port-ghost':''}"><b>${esc(p.num)} · ${esc(p.name)}${g?' · Imported':''}</b><div class=gt style="height:40px;border-bottom:1px solid var(--b)">${lines(a,z)}${td(a,z)}${p.phases.filter(h=>!h.additional).map(h=>bars(h,a,sp,`go(${i})`,p)).join('')}</div></div>`;return `<header><button class=ib onclick="view='home';render()">← Projects</button><h1>Portfolio</h1></header><small>3 months back · 6 months ahead. Scroll to see all dates.</small><div class=portfolio-controls><button class=ib type=button aria-label="Scroll schedules left" onclick="shiftPortfolio(-1)">◀</button><input id="portfolioTop" class="portfolio-range" type="range" min="0" max="1000" value="0" aria-label="Scroll portfolio schedules" oninput="portfolioSlide(this.value)"><button class=ib type=button onclick="portfolioToday()">Today</button><button class=ib type=button aria-label="Scroll schedules right" onclick="shiftPortfolio(1)">▶</button></div><div class=pw id=portfolioTimeline data-months="${months}" data-start="${F(a)}" data-window="${F(win)}"><div class=portfolioInner style="width:${width}px"><div class=gt style="height:24px">${hdr(a,z)}</div>${configured.map(x=>row(x)).join('')}${ghosts.length?`<div class=port-divider>Imported projects awaiting setup (${ghosts.length})</div>${ghosts.map(x=>row(x,true)).join('')}`:''}</div></div>`}
 function portfolioSlide(v){const el=$('portfolioTimeline');if(el)el.scrollLeft=(+v/1000)*Math.max(0,el.scrollWidth-el.clientWidth)}
 function updatePortfolioSlider(){const el=$('portfolioTimeline'),bar=$('portfolioTop');if(el&&bar){const max=Math.max(0,el.scrollWidth-el.clientWidth);bar.value=max?Math.round(el.scrollLeft/max*1000):0}}
@@ -620,8 +650,35 @@ function formulasCard(){
  ['ETC DL','Remaining planned DL × (1 + ETC Contingency % ÷ 100)'],['DL Budget','Phase Fee ÷ project LAP multiplier'],
  ['EAC DL','Actual DL + ETC DL'],['EAC','EAC DL × project LAP multiplier'],['% Complete','Actual DL ÷ EAC DL × 100'],
  ['Phase Projected Multiplier','Phase Fee ÷ EAC DL'],['Yellow warning','EAC DL is more than 5% below DL Budget'],['Red warning','EAC DL is more than 2% above DL Budget']];
+ const portfolio=[
+ ['Total Projects','Count of active, configured projects (excludes archived and imported ghosts)'],
+ ['Total Fee','Sum of phase fees for selected discipline; All = all discipline fees'],
+ ['Portfolio Multiplier','Selected-discipline Total Fee ÷ sum of selected-discipline phase EAC DL'],
+ ['Scripted DL (Portfolio card)','Sum of all Phase Script weekly hours × individual DL rates, for selected discipline; includes past and future planned weeks, excludes contingency'],
+ ['Total Milestones','Count of dated Scope task records across active projects'],
+ ['Total Issues','Count of open Scope records marked critical/high'],
+ ['Team Members','Unique employees in posted Deltek transactions dated within the last 30 days'],
+ ['Projects (Overview)','Count of active, configured projects'],
+ ['Total NSR','Sum of project NSR across active projects'],
+ ['Scripted DL (Overview)','Sum of selected-discipline planned hours × DL rates in weeks starting within the next 30 days; excludes contingency'],
+ ['Over 85% Spent','Count of active projects with Actual DL × Setup LAP ≥ 85% of LiRo Budget']
+ ];
+ const kpiMetrics=[
+ ['Schedule Performance (SPI)','Not tracked. Intended: earned schedule value ÷ planned schedule value; requires baseline and earned value'],
+ ['Budget Health (CPI)','Not tracked. Intended: earned value ÷ actual cost on a consistent basis'],
+ ['Milestone Attainment','Completed on-time dated Scope tasks ÷ all completed dated Scope tasks. Current implementation treats missing completion dates as on time'],
+ ['Risk Exposure','Not tracked. Intended: sum of probability × impact for open risks'],
+ ['Issue Aging / Turnaround','Not tracked. Intended: open issues older than 7 days ÷ open issues; requires issue dates'],
+ ['Resource Utilization','Not tracked. Intended: completed task effort ÷ planned task effort'],
+ ['Quality Trend','Not tracked. Intended: dated QC comments, closed/reissued comments over time'],
+ ['Days Since Last Invoice','Today − latest issued invoice date, by project; portfolio uses maximum project age'],
+ ['Oldest Unpaid Invoice','Today − earliest issued date among unpaid invoices; portfolio uses maximum age'],
+ ['Average Payment Days','Average of (Paid Date − Issued Date) for paid invoices with valid dates'],
+ ['Accounts Receivable','Sum of total values of issued, unpaid invoices'],
+ ['Monthly DSO Trend (invoice aging proxy)','For each past 15th: sum of ages in days of issued invoices still unpaid that day ÷ count of those invoices. Not traditional accounting DSO. Months without eligible records show N/A']
+ ];
  const section=(title,items)=>`<div class="formula-section"><h3>${title}</h3>${items.map(x=>row(...x)).join('')}</div>`;
- return card('formulas','Formulas',`<small>Project and Phase formulas are reference only. Auto Plan ETC ratios below are editable and apply to future staffing allocations.</small>${section('Project Calculations',project)}${section('Phase Calculations',phase)}${autoPlanSettings()}`);
+ return card('formulas','Formulas',`<small>Project and Phase formulas are reference only. Auto Plan ETC ratios below are editable and apply to future staffing allocations.</small>${section('Project Calculations',project)}${section('Phase Calculations',phase)}${section('Portfolio Calculations',portfolio)}${section('Portfolio KPI Metrics',kpiMetrics)}${autoPlanSettings()}`);
 }
 function settings(){return`<header><button class=ib onclick="closeSettings()">\u2715 Close</button><button class=ib id="settingsSave" onclick="saveSettingsNow()">Save</button><h1>Settings</h1>${live?'<button class="ib settings-signout" onclick="P=[];auth.signOut()">Sign out</button>':''}</header>`+companyCard()+formulasCard()+accentCard()+orgSettings()+card('rr','Roles and rates',`<small>Default direct labor rates for new projects. Existing projects keep their own rates.</small>`+S.roles.map((r,i)=>`<div class=er style="grid-template-columns:1fr 100px auto"><input value="${esc(r.r)}" aria-label=Role oninput="S.roles[${i}].r=this.value"><input type=number min=0 aria-label="Rate per hour" value="${r.rate}" oninput="S.roles[${i}].rate=+this.value||0"><button onclick="S.roles.splice(${i},1);render()">\u2715</button></div>`).join('')+`<button class=pb onclick="S.roles.push({r:'New role',rate:0});render()">+ Add role</button>`)}
 function mv(i,d){const a=P[cur].phases,j=i+d;if(j<0||j>=a.length)return;if(!!a[i].additional!==!!a[j].additional)return;[a[i],a[j]]=[a[j],a[i]];render()}
