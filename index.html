@@ -473,7 +473,7 @@ let scheduleMode='dates';
 function scheduleDisciplines(){return [...new Set([...(S.orgs||[]).map(x=>String(x.discipline||'').trim()),...(S.disciplines||[])].filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}))}
 function addScheduleDiscipline(){
  const p=P[cur],choices=[...new Set((S.orgs||[]).map(o=>String(o.discipline||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
- const used=new Set(scheduleDisciplines().filter(d=>!(p.hiddenFeeDisciplines||[]).includes(d)));
+ const used=new Set([...p.phases.flatMap(h=>Object.keys(h.disciplineFees||{})),...(p.feeDisciplineSelections||[])].filter(d=>!(p.hiddenFeeDisciplines||[]).includes(d)));
  const available=choices.filter(d=>!used.has(d));
  if(!available.length){toast('All Deltek disciplines are already in the Fees table');return}
  const dlg=document.createElement('dialog');dlg.className='scope-dialog';
