@@ -394,7 +394,23 @@ function pole(p,i0){const h=p.phases[i0],a=D(h.s),z=D(h.e),sp=(z-a)/DAY+1,x=d=>M
  if(!it.length)return'<small>No dated scope items fall in this phase. Add due dates in the Scope card.</small>';
  const ppl=[...new Set(it.map(r=>r.who||'Unassigned'))].sort();
  return`<div class=gr style="height:20px"><span></span><div class=gt style="height:20px">${hdr(a,z)}</div></div>`+ppl.map(w=>`<div class=gr style="height:48px"><span title="${esc(w)}">${esc(w)}</span><div class=gt style="height:100%">${lines(a,z)}${td(a,z)}${it.filter(r=>(r.who||'Unassigned')==w).map((r,j)=>`<div class=pl style="left:${x(D(r.d))}%;bottom:auto;top:0;height:100%"><i class="mk ${r.crit?'sq':''} ${r.done?'fl':''}" style="top:${8+(j%2)*18}px;left:0"></i><span style="top:${6+(j%2)*18}px" class="${x(D(r.d))>60?'lf':''}">${sd(D(r.d))} ${esc(r.t)}</span></div>`).join('')}</div></div>`).join('')+`<div class=gr style="height:12px"><span></span><div class=gt style="border:0"><div class=ps style="left:0;width:100%"></div></div></div><small>People on the left own the dated items. \u25a0 critical, \u25cf other.</small>`}
-let portfolioMode='schedules';function openPortfolio(mode){portfolioMode=mode;view=mode==='schedules'?'port':'portfolioKpis';render();scrollTo(0,0)}
+let portfolioMode='schedules',kpiNavigationBusy=false;
+function openPortfolio(mode){
+ if(mode!=='kpis'){portfolioMode='schedules';view='port';render();scrollTo(0,0);return}
+ if(kpiNavigationBusy)return;kpiNavigationBusy=true;
+ const priorView=view,priorMode=portfolioMode,priorScroll=window.scrollY;
+ const overlay=ccReloadOverlay();overlay.setAttribute('aria-label','Calculating Portfolio KPIs');
+ // Give the browser two frames to paint the animation before expensive KPI calculations.
+ requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
+  try{portfolioMode='kpis';view='portfolioKpis';render();window.scrollTo(0,0);
+   requestAnimationFrame(()=>{overlay.classList.add('done');setTimeout(()=>{overlay.remove();kpiNavigationBusy=false},280)});
+  }catch(error){console.error('Portfolio KPI calculation failed',error);view=priorView;portfolioMode=priorMode;
+   try{render();window.scrollTo(0,priorScroll)}catch(e){console.error(e)}
+   const banner=document.createElement('div');banner.className='cc-reload-error';banner.setAttribute('role','alert');banner.textContent='Portfolio KPIs could not load: '+(error?.message||String(error));overlay.appendChild(banner);
+   setTimeout(()=>{overlay.classList.add('done');setTimeout(()=>{overlay.remove();kpiNavigationBusy=false},280)},3500);
+  }
+ },0)));
+}
 function pcard(){
  const projects=activeProjects(),selected=selectedDiscipline();
  const fee=projects.reduce((sum,p)=>sum+(p.phases||[]).reduce((v,h)=>v+(selected==='All'?(h.disciplineFees?feeSum(h):Number(h.fee)||0):feeFor(h,selected)),0),0);
