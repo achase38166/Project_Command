@@ -428,17 +428,31 @@ function portfolioKpis(){
  return `<header><button class=ib onclick="view='home';render()">← Projects</button><h1>Portfolio KPIs</h1><button class=ib onclick="openPortfolio('schedules')">Schedules</button></header>${overview}<section class=card><div class=bar><b>Metrics</b></div><div class=bd><small>Current forecast scores use today’s data. Budget Health history is recalculated from posted labor and the current schedule; other metrics may not have historical data.</small><div class=portfolio-metrics><table><thead><tr><th>Metric / Definition</th><th>Score</th><th>Monthly trend · 15th</th><th>Status / Action</th></tr></thead><tbody>${metrics.map(metricRow).join('')}${portfolioDsoRow(projects,months)}</tbody></table></div></div></section>`;
 }
 
+function invoiceHistoryDate(value){
+ if(!value)return null;
+ if(value instanceof Date)return Number.isFinite(+value)?value:null;
+ if(typeof value==='object'&&typeof value.toDate==='function')return value.toDate();
+ const raw=String(value).trim();
+ const iso=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+ if(iso){const date=D(iso[0]);return Number.isFinite(+date)?date:null;}
+ const us=raw.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+ if(us){const date=D(us[3]+'-'+pad(us[1])+'-'+pad(us[2]));return Number.isFinite(+date)?date:null;}
+ return null;
+}
 function dsoMonthlyAsOf(projects,date){
- if(date>today)return null;
- const ages=[];
+ if(date>today)return {kind:'future',average:null,count:0,history:0};
+ const ages=[];let history=0,invalid=0;
  for(const p of projects)for(const i of p.invoices||[]){
-  const issued=String(i.issuedDate||''),paid=String(i.paidDate||'');
-  if(!i.issued||!/^\d{4}-\d{2}-\d{2}$/.test(issued))continue;
-  const start=D(issued);if(!Number.isFinite(+start)||start>date)continue;
-  if(i.paid){if(!/^\d{4}-\d{2}-\d{2}$/.test(paid))continue;if(D(paid)<=date)continue;}
-  ages.push(Math.max(0,Math.round((date-start)/DAY)));
+  const issue=invoiceHistoryDate(i.issuedDate),payment=invoiceHistoryDate(i.paidDate);
+  if(!issue){invalid++;continue;}
+  if(issue>date)continue;
+  history++;
+  // A payment date is stronger evidence than the checkbox; no payment date means still open.
+  if(payment&&payment<=date)continue;
+  ages.push(Math.max(0,Math.round((date-issue)/DAY)));
  }
- return ages.length?{average:ages.reduce((a,b)=>a+b,0)/ages.length,count:ages.length}:null;
+ if(ages.length)return {kind:'outstanding',average:ages.reduce((a,b)=>a+b,0)/ages.length,count:ages.length,history,invalid};
+ return {kind:history?'clear':'unavailable',average:history?0:null,count:0,history,invalid};
 }
 function portfolioDsoRow(projects,months){
  const items=projects.map(p=>({p,d:dsoData(p)}));
@@ -451,7 +465,7 @@ function portfolioDsoRow(projects,months){
  const label=x=>x?esc((x.p.num||'')+' · '+(x.p.name||'Unnamed project')):'Not available';
  const values=months.map(d=>({date:d,data:dsoMonthlyAsOf(projects,d)}));
  const scale=Math.max(30,...values.map(x=>x.data?.average||0));
- const trend=`<div class="dso-monthly-trend" aria-label="Average outstanding invoice age on the 15th of each month">${values.map(x=>{const v=x.data?.average;const m=x.date.toLocaleString('en-US',{month:'short',year:'numeric'});return `<div class="dso-trend-point" title="${m} 15: ${v===undefined?'N/A':v.toFixed(1)+' days · '+x.data.count+' unpaid invoices'}"><b>${v===undefined?'N/A':v.toFixed(1)}</b><i style="height:${v===undefined?2:Math.max(4,v/scale*42)}px;opacity:${v===undefined?.2:.9}"></i><small>${x.date.toLocaleString('en-US',{month:'short'})}</small></div>`}).join('')}</div><small>Average age of unpaid invoices on each 15th. N/A = no eligible invoices.</small>`;
+ const trend=`<div class="dso-monthly-trend" aria-label="Average outstanding invoice age on the 15th of each month">${values.map(x=>{const v=x.data?.average??null;const m=x.date.toLocaleString('en-US',{month:'short',year:'numeric'});return `<div class="dso-trend-point" title="${m} 15: ${v===null?'N/A':v.toFixed(1)+' days · '+x.data.count+' unpaid invoices · '+x.data.history+' issued through date'}"><b>${v===null?'N/A':v.toFixed(1)}</b><i style="height:${v===null?2:Math.max(4,v/scale*42)}px;opacity:${v===null?.2:.9}"></i><small>${x.date.toLocaleString('en-US',{month:'short'})}</small></div>`}).join('')}</div><small>Average unpaid-invoice age on each 15th. 0 = all issued invoices paid; N/A = no earlier dated invoices or future month.</small>`;
  return `<tr><td><b>Days Sales Outstanding (DSO)</b><br><small>Billing cycle, oldest unpaid invoice, average payment days</small></td><td><div>Last invoice: ${dsoBadge(last,'cycle')}</div><div>Oldest unpaid: ${dsoBadge(age,'aging')}</div><small>Avg payment: ${average===null?'Not tracked':average.toFixed(1)+' days'} · A/R ${money(ar)}</small></td><td>${trend}</td><td><b>${status}</b><br><small>Longest since invoice: ${label(longest)} (${last===null?'N/A':last+' days'})</small><br><small>Oldest unpaid: ${label(oldest)}${invoice?' · Invoice '+esc(invoice.number||'Unnumbered'):''} (${age===null?'N/A':age+' days'})</small><br><small>Request subs at 23 days; finalize at 28; issue after 30.</small></td></tr>`;
 }
 function port(){const configured=P.map((p,i)=>({p,i})).filter(x=>!x.p.ghost&&!x.p.archived),ghosts=P.map((p,i)=>({p,i})).filter(x=>x.p.ghost&&!x.p.archived),all=[...configured,...ghosts].filter(x=>x.p.phases?.length);if(!all.length)return '<p>No schedules available.</p>';const win=new Date(today.getFullYear(),today.getMonth()-3,1),a=new Date(Math.min(+win,...all.map(x=>+D(pS(x.p))).filter(Number.isFinite))),z=new Date(Math.max(+new Date(today.getFullYear(),today.getMonth()+6,1),...all.map(x=>+D(pE(x.p))).filter(Number.isFinite))),sp=(z-a)/DAY+1,months=(z.getFullYear()-a.getFullYear())*12+z.getMonth()-a.getMonth()+1,width=Math.max(1600,months*140);const row=({p,i},g=false)=>`<div class="${g?'port-ghost':''}"><b>${esc(p.num)} · ${esc(p.name)}${g?' · Imported':''}</b><div class=gt style="height:40px;border-bottom:1px solid var(--b)">${lines(a,z)}${td(a,z)}${p.phases.filter(h=>!h.additional).map(h=>bars(h,a,sp,`go(${i})`,p)).join('')}</div></div>`;return `<header><button class=ib onclick="view='home';render()">← Projects</button><h1>Portfolio</h1></header><small>3 months back · 6 months ahead. Scroll to see all dates.</small><div class=portfolio-controls><button class=ib type=button aria-label="Scroll schedules left" onclick="shiftPortfolio(-1)">◀</button><input id="portfolioTop" class="portfolio-range" type="range" min="0" max="1000" value="0" aria-label="Scroll portfolio schedules" oninput="portfolioSlide(this.value)"><button class=ib type=button onclick="portfolioToday()">Today</button><button class=ib type=button aria-label="Scroll schedules right" onclick="shiftPortfolio(1)">▶</button></div><div class=pw id=portfolioTimeline data-months="${months}" data-start="${F(a)}" data-window="${F(win)}"><div class=portfolioInner style="width:${width}px"><div class=gt style="height:24px">${hdr(a,z)}</div>${configured.map(x=>row(x)).join('')}${ghosts.length?`<div class=port-divider>Imported projects awaiting setup (${ghosts.length})</div>${ghosts.map(x=>row(x,true)).join('')}`:''}</div></div>`}
@@ -712,7 +726,7 @@ function historicalBudgetHealth(projects,asOf,discipline){
 }
 function budgetHealthTrend(projects,months){const disc=selectedDiscipline(),points=months.map(d=>({date:d,value:historicalBudgetHealth(projects,d,disc)}));
  const scale=Math.max(1.25,...points.map(x=>x.value?.index||0));
- return `<div class="budget-health-trend" aria-label="Recalculated historical budget health using current schedule">${points.map(x=>{const v=x.value?.index;const label=x.date.toLocaleString('en-US',{month:'short',year:'numeric'});return `<div class="budget-health-point" title="${label} 15: ${v===undefined?'N/A':v.toFixed(2)+'x · expected '+money(x.value.expected)+' / actual '+money(x.value.actual)}"><b>${v===undefined?'N/A':v.toFixed(2)+'x'}</b><i style="height:${v===undefined?2:Math.max(3,Math.min(44,v/scale*44))}px;opacity:${v===undefined?.2:.9}"></i><small>${x.date.toLocaleString('en-US',{month:'short'})}</small></div>`}).join('')}</div><small>Recalculated using current schedule · actual posted DL through each 15th. N/A means insufficient records.</small>`;
+ return `<div class="budget-health-trend" aria-label="Recalculated historical budget health using current schedule">${points.map(x=>{const v=x.value?.index;const label=x.date.toLocaleString('en-US',{month:'short',year:'numeric'});return `<div class="budget-health-point" title="${label} 15: ${v===undefined?'N/A':v.toFixed(2)+'x · expected '+money(x.value.expected)+' / actual '+money(x.value.actual)}"><b>${v===undefined?'N/A':v.toFixed(2)+'x'}</b><i style="height:${v===undefined?2:Math.max(3,Math.min(44,v/scale*44))}px;opacity:${v===null?.2:.9}"></i><small>${x.date.toLocaleString('en-US',{month:'short'})}</small></div>`}).join('')}</div><small>Recalculated using current schedule · actual posted DL through each 15th. N/A means insufficient records.</small>`;
 }
 function formulasCard(){
  const row=(label,formula)=>`<div class="formula-row"><strong>${label}</strong><span>${formula}</span></div>`;
